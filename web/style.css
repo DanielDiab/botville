@@ -191,3 +191,16 @@ dialog{overflow:visible;padding:0}.hero{margin:0}.hero,#card .tabs,#panel .tabs{
 #lift .sign.moving i{animation:liftblink .4s steps(2) infinite}
 @keyframes liftblink{50%{opacity:.2}}
 @media (max-width:700px){#pisos{top:52px;max-width:70vw}}
+
+.stats .nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:14px}
+.stats .num{min-width:0;padding:9px 12px;border-radius:14px;background:light-dark(#f6ecdf,#1c1628)}
+.stats .num b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 17px ui-monospace,Menlo,monospace;letter-spacing:-.02em;color:var(--gold)}
+.stats .num span{font-size:11.5px;color:var(--mut)}
+.stats canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+.stats .hours{margin-top:4px}
+.stats .legend{display:flex;justify-content:space-between;gap:8px;margin:5px 0 14px;white-space:normal}
+.stats .model{margin-bottom:10px}
+.stats .model .row{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.stats .bar{height:6px;margin:4px 0 3px;border-radius:3px;background:#ffffff14;overflow:hidden}
+.stats .bar i{display:block;height:100%;background:#e2926a}
+.stats .fun{margin:10px 0 2px;padding:9px 12px;border-radius:14px;background:light-dark(#f6ecdf,#1c1628);font-size:13px}

@@ -1,6 +1,9 @@
 // The mailbox on the office's table: what is new in the page, and a guide to all of it. Each entry can be tried
 // from here. What was last read is kept in this browser; until then the table shows a «!».
 const NEWS=[
+ {id:'stats',at:'2026-12-23',icon:'stats',title:L('Tus stats de Claude Code','Your Claude Code stats'),
+  items:[L('Junto al trofeo hay una pestaña nueva con lo mismo que /stats: tokens totales, modelo favorito, sesiones, rachas, días activos, hora pico y un mapa de actividad.','Next to the trophy there is a new tab with what /stats tells: total tokens, favourite model, sessions, streaks, active days, peak hour and an activity map.')],
+  act:[L('Ver mis stats','See my stats'),()=>openPanel('stats')]},
  {id:'pisos',at:'2026-12-23',icon:'ascensor',title:L('Un piso por repositorio','A floor for each repository'),
   items:[L('Arriba, al centro de la oficina, eliges qué repositorio ver: todos, o solo los agentes que viven en uno. Cambiar de piso se hace en ascensor.','At the top of the office, in the middle, you choose which repository to see: all of them, or only the agents living in one. Changing floors takes the lift.')]},
  {id:'pizzeria',at:'2026-12-22',icon:'luna',title:L('Pizzería nocturna','Night pizzeria'),

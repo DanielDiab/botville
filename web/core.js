@@ -28,7 +28,7 @@ const $=id=>document.getElementById(id)
 const el=(tag,cls,...kids)=>{const n=document.createElement(tag);if(cls)n.className=cls;n.append(...kids.filter(k=>k!=null&&k!==''));return n}
 const now=()=>Date.now()/1000
 const age=t=>{const s=Math.max(0,Math.round(now()-t));return s<60?s+' s':s<3600?Math.floor(s/60)+' min':s<86400?Math.floor(s/3600)+' h '+Math.floor(s%3600/60)+' min':Math.floor(s/86400)+' d'}
-const short=n=>n>=1e6?(n/1e6).toFixed(1).replace('.0','').replace('.',EN?'.':',')+'M':n>=1000?Math.round(n/1000)+'k':String(n)
+const short=n=>n>=1e9?(n/1e9).toFixed(1).replace('.0','').replace('.',EN?'.':',')+(EN?'B':' mil M'):n>=1e6?(n/1e6).toFixed(1).replace('.0','').replace('.',EN?'.':',')+'M':n>=1000?Math.round(n/1000)+'k':String(n)
 const group=a=>a.status==='waiting'?'needs':a.status==='idle'?'idle':'running'
 let data=null,sel=null,edges=null,busy=false,turn=0,calls=new Map()
 

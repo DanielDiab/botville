@@ -281,6 +281,122 @@ def status(cwd):
     return {'name': os.path.basename(cwd), 'branch': head[3:].split('...')[0], 'changes': len(changes)}
 
 
+TRANSCRIPTS = os.path.expanduser('~/.claude/projects')
+tally = {'read': {}, 'seen': set(), 'asked': set(), 'models': {}, 'days': {}, 'hours': [0] * 24, 'sessions': {}, 'tools': 0, 'messages': 0, 'ready': False}
+counting = threading.Lock()
+
+
+def count_line(line):
+    """One line of a transcript into the tally: its message once, even when a resumed session copies it, and the tokens of each answer once."""
+    if b'"type":"assistant"' not in line and b'"type":"user"' not in line:
+        return
+    try:
+        d = json.loads(line)
+    except ValueError:
+        return
+    if d.get('type') not in ('user', 'assistant') or not d.get('timestamp') or d.get('uuid') in tally['seen']:
+        return
+    tally['seen'].add(d.get('uuid'))
+    try:
+        when = datetime.fromisoformat(d['timestamp'].replace('Z', '+00:00')).astimezone()
+    except ValueError:
+        return
+    day = tally['days'].setdefault(when.date().isoformat(), {'messages': 0, 'tokens': 0, 'sessions': set()})
+    day['messages'] += 1
+    tally['messages'] += 1
+    tally['hours'][when.hour] += 1
+    sid = d.get('sessionId')
+    if sid and not d.get('isSidechain'):
+        day['sessions'].add(sid)
+        t = when.timestamp()
+        one = tally['sessions'].setdefault(sid, [t, t, 0])
+        one[0], one[1], one[2] = min(one[0], t), max(one[1], t), one[2] + 1
+    m = d.get('message') if isinstance(d.get('message'), dict) else {}
+    if d['type'] == 'assistant':
+        tally['tools'] += sum(1 for c in m.get('content') or [] if isinstance(c, dict) and c.get('type') == 'tool_use')
+        use, model, key = m.get('usage'), m.get('model'), (m.get('id'), d.get('requestId'))
+        if use and model and model != '<synthetic>' and key not in tally['asked']:
+            tally['asked'].add(key)
+            row = tally['models'].setdefault(model, {'input': 0, 'output': 0, 'cacheRead': 0, 'cacheWrite': 0})
+            row['input'] += use.get('input_tokens') or 0
+            row['output'] += use.get('output_tokens') or 0
+            row['cacheRead'] += use.get('cache_read_input_tokens') or 0
+            row['cacheWrite'] += use.get('cache_creation_input_tokens') or 0
+            day['tokens'] += (use.get('input_tokens') or 0) + (use.get('output_tokens') or 0)
+
+
+def count():
+    """Reads what the transcripts gained since the last time: each one from where it was left, up to its last whole line."""
+    with counting:
+        for path in glob.glob(os.path.join(TRANSCRIPTS, '**', '*.jsonl'), recursive=True):
+            try:
+                size = os.path.getsize(path)
+            except OSError:
+                continue
+            at = tally['read'].get(path, 0)
+            if size <= at:
+                # ponytail: a transcript that shrank is not read again, its old lines stay counted.
+                tally['read'][path] = min(at, size)
+                continue
+            try:
+                with open(path, 'rb') as fh:
+                    fh.seek(at)
+                    chunk = fh.read()
+            except OSError:
+                continue
+            end = chunk.rfind(b'\n') + 1
+            tally['read'][path] = at + end
+            for line in chunk[:end].splitlines():
+                count_line(line)
+        tally['ready'] = True
+
+
+def stats():
+    """The same as /stats in Claude Code, from the tally: tokens by model, sessions, days, streaks and hours."""
+    if not tally['ready']:
+        return {'ready': False}
+    count()
+    models = {m: dict(r) for m, r in tally['models'].items()}
+    days = {d: [v['messages'], v['tokens'], len(v['sessions'])] for d, v in tally['days'].items()}
+    sessions, messages, tools = len(tally['sessions']), tally['messages'], tally['tools']
+    longest = max(([v[1] - v[0], v[2], v[0]] for v in tally['sessions'].values()), default=None)
+    first = min((v[0] for v in tally['sessions'].values()), default=None)
+    # The transcripts Claude Code already deleted live on only in its own summary: it is added while it ends before them.
+    try:
+        with open(os.path.expanduser('~/.claude/stats-cache.json')) as fh:
+            old = json.load(fh)
+        if old.get('lastComputedDate') and (not days or old['lastComputedDate'] < min(days)):
+            for m, r in (old.get('modelUsage') or {}).items():
+                row = models.setdefault(m, {'input': 0, 'output': 0, 'cacheRead': 0, 'cacheWrite': 0})
+                for k, o in (('input', 'inputTokens'), ('output', 'outputTokens'), ('cacheRead', 'cacheReadInputTokens'), ('cacheWrite', 'cacheCreationInputTokens')):
+                    row[k] += r.get(o) or 0
+            for a in old.get('dailyActivity') or []:
+                days.setdefault(a['date'], [a.get('messageCount', 0), 0, a.get('sessionCount', 0)])
+                tools += a.get('toolCallCount', 0)
+            sessions, messages = sessions + (old.get('totalSessions') or 0), messages + (old.get('totalMessages') or 0)
+            ls = old.get('longestSession') or {}
+            if ls.get('duration') and (not longest or ls['duration'] / 1000 > longest[0]):
+                longest = [ls['duration'] / 1000, ls.get('messageCount', 0), datetime.fromisoformat(ls['timestamp'].replace('Z', '+00:00')).timestamp()]
+            if old.get('firstSessionDate'):
+                first = datetime.fromisoformat(old['firstSessionDate'].replace('Z', '+00:00')).timestamp()
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    order = sorted(days)
+    streak, best, run, prev = 0, 0, 0, None
+    for d in order:
+        n = datetime.fromisoformat(d).toordinal()
+        run = run + 1 if prev is not None and n == prev + 1 else 1
+        best, prev = max(best, run), n
+    today = datetime.now().date().toordinal()
+    if prev is not None and today - prev <= 1:
+        streak = run
+    return {
+        'ready': True, 'models': models, 'messages': messages, 'tools': tools, 'sessions': sessions, 'first': first, 'activeDays': len(days),
+        'streak': streak, 'bestStreak': best, 'longest': longest and {'seconds': longest[0], 'messages': longest[1], 'at': longest[2]},
+        'hours': tally['hours'], 'days': days,
+    }
+
+
 roots = {}
 
 
@@ -642,6 +758,8 @@ class Page(BaseHTTPRequestHandler):
             return self.answer(latest['json'], 'application/json', "default-src 'none'")
         if url.path == '/events':
             return self.events(15 if url.query == 'slow=1' else 0)
+        if url.path == '/stats':
+            return self.answer(json.dumps(stats()).encode(), 'application/json', "default-src 'none'")
         if url.path == '/folders':
             return self.answer(json.dumps(folders(), ensure_ascii=False).encode(), 'application/json', "default-src 'none'")
         if url.path == '/chat':
@@ -727,6 +845,7 @@ class Page(BaseHTTPRequestHandler):
 
 
 def serve():
+    threading.Thread(target=count, daemon=True).start()
     # The copy a reload replaces may hold the port for a moment.
     while True:
         try:
