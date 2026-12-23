@@ -172,16 +172,16 @@ function drawSpooky(g){const[x,y]=office.floor.tree,n=calm.matches?0:office.step
  for(const[v,o]of[[1.1,0],[.8,130]]){const bx=Math.round((n*v+o)%(office.floor.W+20))-10,by=Math.round(14+Math.sin(n/8+o)*6),up=(n>>1)%2;box(g,'#1d1428',bx,by,3,2);box(g,'#1d1428',bx-4,by-(up?1:-1),4,1);box(g,'#1d1428',bx+3,by-(up?1:-1),4,1)}}
 // The pet strolls around the rug, where there is no furniture. Clicked, it is glad.
 const PETS={gato:['#e8a055','cat'],negro:['#66647a','cat'],perro:['#96603a','dog'],serpiente:['#4fae7b','snake'],dron:['#9a9aa8','drone'],tortuga:['#6e8f3a','turtle'],fantasma:['#eceae4','ghost'],pizzabot:['#5aa9a5','pizzabot']}
-const petRows=(kind,n,moving)=>kind==='snake'?SNAKE[moving?(n>>2)%2:0]:kind==='drone'?[(n>>1)%2?'sss....sss':'.s......s.',...PELTS.drone]:kind==='ghost'?[...PELTS.ghost,(n>>2)%2?'.b.bb.bb.b':'b.bb.bb.b.']:[...PELTS[kind],!moving?'..bb..bb..':(n>>1)%2?'..b.b.b.b.':'...bb.bb..']
+const petRows=(kind,n,moving)=>kind==='snake'?SNAKE[moving?(n>>2)%2:0]:kind==='drone'?[(n>>1)%2?'sss....sss':'.s......s.',...PELTS.drone]:kind==='pizzabot'?[...PELTS.pizzabot,!moving?'..bb..bb..':(n>>1)%2?'..b....b..':'...b..b...']:kind==='ghost'?[...PELTS.ghost,(n>>2)%2?'.b.bb.bb.b':'b.bb.bb.b.']:[...PELTS[kind],!moving?'..bb..bb..':(n>>1)%2?'..b.b.b.b.':'...bb.bb..']
 const SNAKE=[['..........','......bbb.','.....bbebr','b..bkbb...','.bb.......'],['..........','......bbb.','.....bbebr','.bb.bkb...','b..b......']]
-const PELTS={pizzabot:['.....oo...','....oro...','..bbbbbb..','..bebbeb..','..bbwwbb..'],turtle:['..........','...bbbb...','..bkbbkb..','.bbbbbbbgg','.bbbbbbbge'],ghost:['..bbbbbb..','.bbbbbbbb.','.bebbbbeb.','.bbbbbbbb.','.bbbbbbbb.'],drone:['..bbbbbb..','.bbieeibb.','.bbbbbbbb.','..bbbbbb..','...r..r...'],cat:['b.....b.b.','b.....bbb.','b.....ebe.','.bbbbbbbb.','..bbbbbb..'],dog:['......bbb.','b....obeb.','b....obbbe','.bbbbbbb..','.bbbbbbb..']}
+const PELTS={pizzabot:['....r.....','....l.....','..bbbbbb..','.bbbbbbbb.','.bbebbebb.','.bbwwwwbb.','..bbbbbb..'],turtle:['..........','...bbbb...','..bkbbkb..','.bbbbbbbgg','.bbbbbbbge'],ghost:['..bbbbbb..','.bbbbbbbb.','.bebbbbeb.','.bbbbbbbb.','.bbbbbbbb.'],drone:['..bbbbbb..','.bbieeibb.','.bbbbbbbb.','..bbbbbb..','...r..r...'],cat:['b.....b.b.','b.....bbb.','b.....ebe.','.bbbbbbbb.','..bbbbbb..'],dog:['......bbb.','b....obeb.','b....obbbe','.bbbbbbb..','.bbbbbbb..']}
 function walkPet(){if(!PETS[deco.mascota]){office.pet=null;return}const{W,lane,rug}=office.floor,place=()=>[W/2+(Math.random()-.5)*rug*1.15,lane+16+Math.random()*40]
  const p=office.pet??=(([x,y])=>({x,y,to:null,wait:30,left:false,glad:0}))(place());if(p.glad)p.glad--
  if(calm.matches)return
  if(!p.to){if(--p.wait<0)p.to=place();return}
  const dx=p.to[0]-p.x,dy=p.to[1]-p.y,d=Math.hypot(dx,dy);if(d<1.2){p.to=null;p.wait=50+Math.random()*200}else{p.left=dx<0;p.x+=dx/d*1.2;p.y+=dy/d*1.2}}
-function drawPet(g){const p=office.pet,[c,kind]=PETS[deco.mascota],x=Math.round(p.x)-5,y=Math.round(p.y)-6-(kind==='drone'||kind==='ghost'?5+Math.round(Math.sin(office.step/5)):0)
- box(g,'#0003',x+1,Math.round(p.y)-1,8,2);paint(g,petRows(kind,office.step,Boolean(p.to)).map(r=>{const q=deco.mascota==='negro'?r.replace(/e/g,'g'):r;return p.left?[...q].reverse().join(''):q}),x,y,c)}
+function drawPet(g){const p=office.pet,[c,kind]=PETS[deco.mascota],rows=petRows(kind,office.step,Boolean(p.to)),x=Math.round(p.x)-5,y=Math.round(p.y)-rows.length-(kind==='drone'||kind==='ghost'?5+Math.round(Math.sin(office.step/5)):0)
+ box(g,'#0003',x+1,Math.round(p.y)-1,8,2);paint(g,rows.map(r=>{const q=deco.mascota==='negro'?r.replace(/e/g,'g'):r;return p.left?[...q].reverse().join(''):q}),x,y,c)}
 function drawLove(g){const p=office.pet;if(p?.glad)paint(g,['r.r','rrr','.r.'].map(r=>r),Math.round(p.x)-1,Math.round(p.y)-12-((30-p.glad)>>3),'#fff')}
 const luck=(a,b)=>{const n=Math.sin(a*127.1+b*311.7)*43758.5453;return n-Math.floor(n)}
 const tint=(c,n)=>mix(c,n>.5?'#ffffff':'#1a1020',Math.abs(n-.5)*.22)
