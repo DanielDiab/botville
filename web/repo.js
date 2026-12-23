@@ -26,7 +26,8 @@ function repoPage(page){const rs=shownRepos();if(!rs.length)return page.append(n
  for(const r of rs){const info=gitInfo.of[r],b=button(L('Ver árbol de ramas','See the branch tree'),'',()=>openTree(r))
   page.append(el('div','repo',el('div','line',el('h3','',repoName(r)),b),...info?info.checkouts.map(c=>checkoutOf(c,r)):[el('p','mut small',r in gitInfo.of?L('No se pudo leer este repositorio.','This repository could not be read.'):L('Leyendo…','Reading…'))]))}}
 // The tree: lanes as Git Graph lays them out, newest first. A lane keeps the commit it waits for; a commit takes the
-// lane that waited for it (or a free one), hands it to its first parent and opens one for each other parent.
+// lane that waited for it (or a free one), hands it to its first parent and opens one for each other parent. A lane
+// goes straight down as long as it waits for the same commit, even when another lane waits for it too.
 function lanesOf(commits){const lanes=[];return commits.map(c=>{const before=[...lanes];let i=lanes.indexOf(c.h);if(i<0){i=lanes.indexOf(null);if(i<0)i=lanes.length;lanes[i]=c.h}
  for(let j=0;j<lanes.length;j++)if(j!==i&&lanes[j]===c.h)lanes[j]=null
  const[first,...rest]=c.p;lanes[i]=first??null;for(const p of rest)if(!lanes.includes(p)){const k=lanes.indexOf(null);lanes[k<0?lanes.length:k]=p}
@@ -34,8 +35,9 @@ function lanesOf(commits){const lanes=[];return commits.map(c=>{const before=[..
 const LANE=['#4e9bdc','#e86fa6','#4fbf85','#f0c544','#b07de0','#e8935a','#5fd0d0','#e0544a']
 function rowArt(r,width,head){const d=devicePixelRatio,H=28,c=el('canvas'),g=c.getContext('2d'),X=j=>9+j*14;c.width=width*d;c.height=H*d;c.style.width=width+'px';c.style.height=H+'px';g.scale(d,d);g.lineWidth=2
  const line=(x1,y1,x2,y2,col)=>{g.strokeStyle=col;g.beginPath();g.moveTo(x1,y1);if(x1===x2)g.lineTo(x2,y2);else{const m=(y1+y2)/2;g.bezierCurveTo(x1,m,x2,m,x2,y2)}g.stroke()}
- r.before.forEach((h,j)=>{if(h===null)return;if(h===r.c.h)return line(X(j),0,X(r.i),H/2,LANE[j%LANE.length]);const k=r.after.indexOf(h);if(k>=0)line(X(j),0,X(k),H,LANE[k%LANE.length])})
- r.c.p.forEach(p=>{const k=r.after.indexOf(p);if(k>=0)line(X(r.i),H/2,X(k),H,LANE[k%LANE.length])})
+ r.before.forEach((h,j)=>{if(h===null)return;if(h===r.c.h)return line(X(j),0,X(r.i),H/2,LANE[j%LANE.length]);const k=r.after[j]===h?j:r.after.indexOf(h);if(k>=0)line(X(j),0,X(k),H,LANE[j%LANE.length])})
+ // The first parent goes on down the commit's own lane; another parent, to the lane that waits for it.
+ r.c.p.forEach((p,n)=>{const k=n===0&&r.after[r.i]===p?r.i:r.after.indexOf(p);if(k>=0)line(X(r.i),H/2,X(k),H,LANE[k%LANE.length])})
  const col=LANE[r.i%LANE.length];g.fillStyle=head?'#14111b':col;g.strokeStyle=col;g.beginPath();g.arc(X(r.i),H/2,4.5,0,7);g.fill();g.stroke();return c}
 // Names as Git Graph shows them: a local branch with its remote twin in one badge, then remotes alone and tags.
 function refsOf(refs){const local=[],remote=[],tags=[];let head='';for(const x of refs){if(x.startsWith('HEAD -> ')){head=x.slice(8);local.push(head)}else if(x==='HEAD'||x.endsWith('/HEAD'))continue;else if(x.startsWith('tag: '))tags.push(x.slice(5));else if(/^(origin|upstream)\//.test(x))remote.push(x);else local.push(x)}
