@@ -249,3 +249,24 @@ dialog{overflow:visible;padding:0}.hero{margin:0}.hero,#card .tabs,#panel .tabs{
 #arbol .ref.remote{padding:1px 6px;border-color:#6d5894;color:var(--mut);font-style:italic}
 #arbol .ref.label{padding:1px 6px;border-color:#f0c544;color:#f0c544}
 @media (max-width:760px){#arbol .commit{grid-template-columns:auto minmax(0,1fr) auto}#arbol .who,#arbol .when{display:none}}
+
+#lienzo{position:absolute;inset:0;z-index:5;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:24px;background:#0f0c0acc;animation:fade .2s}
+#lienzo[hidden]{display:none}
+#lienzo .box{display:grid;gap:14px;width:min(620px,100%);max-height:100%;overflow:auto;padding:14px}
+#lienzo .top{display:flex;align-items:center;gap:10px}
+#lienzo h2{margin:0;flex:1;font:700 17px ui-monospace,Menlo,monospace;color:var(--gold)}
+#lienzo h3{margin:0 0 6px;font-size:12px;font-weight:600;color:var(--mut)}
+#lienzo .easel{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:center;gap:22px}
+#lienzo .frame{padding:12px;background:#6e4f36;border:4px solid #3d2417;box-shadow:inset 0 0 0 3px #a87b50,inset 0 0 0 7px #3d2417,0 10px 24px #000a}
+#lienzo .canvas{display:block;width:220px;height:264px;image-rendering:pixelated;cursor:crosshair;touch-action:none}
+#lienzo .side{display:grid;gap:8px;min-width:210px}
+#lienzo .tools{display:grid;gap:5px;margin-bottom:6px}
+#lienzo .tools button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:9px;padding:6px 10px;border:2px solid #3a2c50;border-radius:8px;cursor:pointer;font-size:13px;color:var(--fg)}
+#lienzo .tools button:hover{background:#2a2238}
+#lienzo .tools button[aria-pressed=true]{border-color:var(--gold);background:#2a2238}
+#lienzo .tools button:focus-visible,#lienzo .colors button:focus-visible{outline:2px solid #e2926a;outline-offset:2px}
+#lienzo .tools kbd{margin-left:auto;padding:0 5px;font:11px ui-monospace,Menlo,monospace;color:var(--gold);border:1px solid #5a4c3c}
+#lienzo .colors{display:grid;grid-template-columns:repeat(4,34px);gap:6px;margin-bottom:6px}
+#lienzo .colors button{all:unset;box-sizing:border-box;width:34px;height:34px;border:2px solid #0d0a08;cursor:pointer;box-shadow:inset 0 0 0 1px #ffffff20}
+#lienzo .colors button[aria-pressed=true]{outline:3px solid var(--gold);outline-offset:1px}
+#lienzo .acts{display:flex;flex-wrap:wrap;gap:6px}
