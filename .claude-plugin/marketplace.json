@@ -1,0 +1,13 @@
+{
+  "name": "mod-agentes",
+  "owner": {
+    "name": "Daniel Diab",
+    "url": "https://danieldiab.github.io/"
+  },
+  "plugins": [
+    {
+      "name": "agentes",
+      "source": "./"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "agentes",
+  "version": "0.3.0",
+  "description": "Panel con todas las sesiones locales de Claude Code: su tarea, su avance, su contexto y lo que hacen ahora",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "coordinador": {
+      "type": "string",
+      "title": "Sesión coordinadora",
+      "description": "Nombre exacto de la sesión que reparte el trabajo a las demás. Déjalo vacío si no tienes una.",
+      "default": "",
+      "required": false
+    }
+  },
+  "author": {
+    "name": "Daniel Diab",
+    "url": "https://danieldiab.github.io/"
+  }
+}
