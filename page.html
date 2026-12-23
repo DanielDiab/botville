@@ -164,7 +164,12 @@ const swapLang=()=>{try{localStorage.setItem('idioma',EN?'es':'en')}catch{}locat
 document.documentElement.lang=LANG
 if(EN){const put=(q,t,at)=>{const n=document.querySelector(q);at?n.setAttribute(at,t):n.textContent=t};put('aside h1','Agents');put('aside','Agents','aria-label');put('#live','Reading…');put('#hire','＋ New agent');put('section','Conversation','aria-label');put('#older','Load earlier');put('#canvas','Office with the agents','aria-label');put('#firma','Made by Daniel Diab');put('#hint','WASD walk   E talk   Enter write');put('#dock','Command bar','aria-label');put('#panel','Command centre','aria-label');put('#card','Agent sheet','aria-label');put('#down','Go to latest ↓')}
 // What the reader itself words, in Spanish.
-const fromReader=t=>!EN||!t?t:t.replace(/^(Lee|Edita|Escribe) (\S+)$/,(_,v,f)=>({Lee:'Reads',Edita:'Edits',Escribe:'Writes'})[v]+' '+f).replace(/^Mensaje a (.+?): /,'Message to $1: ').replace(/^Lanza un subagente: /,'Starts a subagent: ').replace(/^Contexto compactado: el agente sigue con un resumen$/,'Context compacted: the agent goes on with a summary').replace(/^Aviso de una tarea en segundo plano$/,'Notice from a background task').replace(/^Otra sesión$/,'Another session')
+const READER={Read:[/^Lee /,'Reads '],Edit:[/^Edita /,'Edits '],Write:[/^Escribe /,'Writes '],SendMessage:[/^Mensaje a /,'Message to '],Agent:[/^Lanza un subagente: /,'Starts a subagent: ']}
+const NOTES={'Contexto compactado: el agente sigue con un resumen':'Context compacted: the agent goes on with a summary','Aviso de una tarea en segundo plano':'Notice from a background task'}
+// Only the tools the reader words itself: what a person or an agent wrote stays as it is.
+const toolText=(t,tool)=>EN&&t&&Object.hasOwn(READER,tool??'')?t.replace(...READER[tool]):t
+const cutText=t=>t?.replace(/\n… \((\d+) caracteres más\)$/,'\n… ($1 more characters)').replace(/^\[imagen\]$/gm,'[image]')
+function readerItems(items){if(EN)for(const x of items){if(x.k==='tool')x.name=toolText(x.name,x.tool);if(x.k==='note')x.text=NOTES[x.text]??x.text;if(x.k==='peer'&&x.who==='Otra sesión')x.who='Another session';if(x.more)x.more=cutText(x.more);if(x.k!=='note')x.text=cutText(x.text)}return items}
 const MOOD_EN={'Clásica':'Classic','Café de playa':'Beach café','Refugio nevado':'Snowy cabin','Lluvia en el bosque':'Forest rain','Órbita':'Orbit','Cumpleaños':'Birthday'}
 const HUES=['#d97757','#4e9bdc','#c78a2c','#4fae7b','#a582dd','#d6709b','#5aa9a5']
 // 18×12 cells: the same robot, holding what its role works with.
@@ -212,7 +217,7 @@ function context(u){const n=el('span','mut',showIf(u,look(u,el('b','',say(u,a=>M
   say(u,a=>a.window?L(` de ${a.isEstimate?'≈':''}${short(a.window)} · ${short(a.ctx)} usados`,` of ${a.isEstimate?'≈':''}${short(a.window)} · ${short(a.ctx)} used`):L(`${short(a.ctx)} usados, límite desconocido`,`${short(a.ctx)} used, unknown limit`)))
  u.push(a=>{n.title=!a.window?'':a.isEstimate?L('Límite estimado con el tamaño al que este modelo se compactó antes','Limit estimated from the size at which this model compacted before'):L('Tamaño al que se compacta esta conversación','Size at which this conversation compacts')});return n}
 const state=u=>el('span','state',say(u,a=>{const g=group(a);return g==='needs'?L('Te necesita · ','Needs you · '):g==='running'?'● ':a.mark&&a.mark.done===a.mark.total?'✓ ':L('Libre · ','Free · ')}),clock(u,a=>a.since))
-const doing=a=>(a.act&&a.act.at>=(a.task?.at??0)?a.act.text:L('Pensando','Thinking'))+(a.subagents?` · ${a.subagents} subagentes`:'')
+const doing=a=>(a.act&&a.act.at>=(a.task?.at??0)?a.act.text:L('Pensando','Thinking'))+(a.subagents?L(` · ${a.subagents} subagentes`,` · ${a.subagents} subagents`):'')
 function progress(u,c){const fill=el('i');fill.style.background=c;const part=a=>a.mark?a.mark.done/a.mark.total:0
  u.push(a=>{const s=Math.min(100,Math.max(0,part(a)*100))+'%';if(fill.style.width!==s)fill.style.width=s})
  return[el('div','row',el('span','cut',say(u,a=>a.mark?`${a.mark.done}/${a.mark.total}`+(a.mark.step?' · '+a.mark.step:''):'')),el('b','',say(u,a=>Math.round(part(a)*100)+' %'))),el('div','bar',fill)].map(n=>showIf(u,n,a=>a.mark))}
@@ -275,7 +280,7 @@ function markdown(text){const box=el('div','box'),L=text.replace(/\r/g,'').split
   const body=[l];i++;while(i<L.length&&L[i].trim()&&!item.test(L[i])&&!/^\s*(```|#{1,6}\s|>|~~~)/.test(L[i]))body.push(L[i++])
   const p=el('p');body.forEach((b,n)=>{if(n)p.append(el('br'));p.append(...inline(b))});box.append(p)}
  return box}
-const hour=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleString('es',{...(d.toDateString()===new Date().toDateString()?{}:{day:'numeric',month:'short'}),hour:'2-digit',minute:'2-digit'})}
+const hour=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleString(LANG,{...(d.toDateString()===new Date().toDateString()?{}:{day:'numeric',month:'short'}),hour:'2-digit',minute:'2-digit'})}
 function result(x){const n=calls.get(x.id);if(!n||!x.text)return;n.append(el('div',x.bad?'bad small':'mut small',x.bad?'Error':L('Resultado','Result')),el('pre','',x.text));if(x.bad)n.classList.add('failed')}
 function recount(g){const n=g.querySelectorAll('.tool').length,bad=g.querySelectorAll('.failed').length;g.firstChild.replaceChildren(L(`${n} ${n===1?'acción':'acciones'} · ${g.lastChild.firstChild.textContent}`,`${n} ${n===1?'action':'actions'} · ${g.lastChild.firstChild.textContent}`),bad?el('span','bad',L(` · ${bad} con error`,` · ${bad} failed`)):'')}
 function build(list,into){for(const x of list){const was=into.lastElementChild
@@ -284,8 +289,8 @@ function one(x,into){
   if(x.k==='result'){result(x);const g=calls.get(x.id)?.parentNode;if(g?.classList?.contains('tools'))recount(g);return}
   if(x.k==='tool'){let g=into.lastElementChild;if(!g?.classList.contains('tools')){g=el('details','tools',el('summary'));into.append(g)}
    const t=el('details','tool',el('summary','',x.name),el('pre','',x.text));calls.set(x.id,t);g.append(t);recount(g);return}
-  if(x.k==='note'){x.text=fromReader(x.text);into.append(x.more?el('details','note',el('summary','',x.text+' · '+hour(x.t)),el('pre','',x.more)):el('div','note',x.text+' · '+hour(x.t)));return}
-  const box=markdown(x.text),a=data.agents.find(a=>a.id===sel),m=el('div','msg by-'+x.k,el('div','who',(x.k==='human'?L('Tú','You'):x.k==='peer'?fromReader(x.who):a?.name??'')+' · '+hour(x.t)),box)
+  if(x.k==='note'){into.append(x.more?el('details','note',el('summary','',x.text+' · '+hour(x.t)),el('pre','',x.more)):el('div','note',x.text+' · '+hour(x.t)));return}
+  const box=markdown(x.text),a=data.agents.find(a=>a.id===sel),m=el('div','msg by-'+x.k,el('div','who',(x.k==='human'?L('Tú','You'):x.k==='peer'?x.who:a?.name??'')+' · '+hour(x.t)),box)
   if(x.k==='peer'&&x.text.length>900){box.classList.add('fold');const b=el('button','btn',L('Ver entero','Show all'));b.type='button';b.onclick=()=>{b.textContent=box.classList.toggle('fold')?L('Ver entero','Show all'):L('Ver menos','Show less')};m.append(b)}
   into.append(m)}
 // A conversation left open for hours keeps its last messages alone; the rest come back with «Cargar anteriores».
@@ -297,7 +302,7 @@ function trim(){const all=$('items').children;let cut=all.length-KEEP;if(cut<50)
  for(const[id,n]of calls)if(!n.isConnected)calls.delete(id)
  $('older').hidden=false}
 const log=$('log'),atEnd=()=>log.scrollHeight-log.scrollTop-log.clientHeight<80
-async function ask(q){const r=await fetch('/chat?'+new URLSearchParams({id:sel,...q}));if(!r.ok)throw new Error(r.status);return r.json()}
+async function ask(q){const r=await fetch('/chat?'+new URLSearchParams({id:sel,...q}));if(!r.ok)throw new Error(r.status);const c=await r.json();readerItems(c.items??[]);return c}
 async function choose(id){if(office.on)show(false);sel=id;const mine=++turn;$('shell').classList.add('chatting');try{sessionStorage.setItem('agente',id)}catch{}
  calls=new Map();edges=null;$('older').hidden=true;$('items').replaceChildren(el('p','mut',L('Leyendo la conversación…','Reading the conversation…')));drawList();drawHead()
  try{const c=await ask({});if(mine!==turn)return;edges=c;const f=el('div');build(c.items,f);$('items').replaceChildren(...f.childNodes);$('older').hidden=c.start===0;log.scrollTop=log.scrollHeight
@@ -673,7 +678,7 @@ function questCard(q){const a=agentOf(q),drop=t=>button(t,'',()=>{quests=quests.
  if(q.state==='curso')acts.append(...a?[button(L('Ver de cerca','Look closer'),'',()=>pick(a.id))]:[],back)
  if(q.state==='revisar')acts.append(button(L('✓ Dar por hecha','✓ Mark as done'),'warm',()=>{Object.assign(q,{state:'hecha',done:now()});note('hecha',a,q.text);honours();saveQuests();ring(true)}),...a?[button(L('Ver conversación','See conversation'),'',()=>choose(a.id))]:[],back)
  if(q.state==='hecha')acts.append(drop(L('Quitar','Remove')))
- const card=el('div','quest',el('p','',(q.star?'★ ':'')+(q.text.length>260?q.text.slice(0,260)+'…':q.text)),a||q.who&&q.state!=='pendiente'?el('div','mini',a?robotOf2(a):null,el('span','',el('b','',a?.name??q.who),el('span','mut small',q.state==='asignada'?(a?.queue?.length?L(' · la recibirá al terminar',' · will get it when done'):a?.place==='vscode'?L(' · pulsa Enter en VS Code',' · press Enter in VS Code'):' · enviada'):q.state==='curso'&&a?' · '+doing(a):q.state==='revisar'&&a?.said?` · «${a.said.slice(0,140)}»`:''))):null,panel.choosing===q.id?chooser(q):null,acts);if(a)card.style.setProperty('--c',hue(a));return card}
+ const card=el('div','quest',el('p','',(q.star?'★ ':'')+(q.text.length>260?q.text.slice(0,260)+'…':q.text)),a||q.who&&q.state!=='pendiente'?el('div','mini',a?robotOf2(a):null,el('span','',el('b','',a?.name??q.who),el('span','mut small',q.state==='asignada'?(a?.queue?.length?L(' · la recibirá al terminar',' · will get it when done'):a?.place==='vscode'?L(' · pulsa Enter en VS Code',' · press Enter in VS Code'):L(' · enviada',' · sent')):q.state==='curso'&&a?' · '+doing(a):q.state==='revisar'&&a?.said?` · «${a.said.slice(0,140)}»`:''))):null,panel.choosing===q.id?chooser(q):null,acts);if(a)card.style.setProperty('--c',hue(a));return card}
 const nothing=(icon,text)=>el('div','empty',px(icon),text)
 const ICONS={mensaje:'correo',necesita:'alerta',termina:'listo',mision:'misiones',hecha:'bandera',nivel:'estrella',logro:'logros',llega:'puerta'}
 function drawPanel(){const box=$('panel');box.hidden=!panel.on;if(!panel.on||!data)return
@@ -688,7 +693,7 @@ function drawPanel(){const box=$('panel');box.hidden=!panel.on;if(!panel.on||!da
   if(panel.tab==='decorar'){page.append(decoBox);if(!picksBox.children.length)drawPicks()}
   if(panel.tab==='radar'){const all=radar();page.append(...all.length?[el('div','',...all.map(([i,t,d,f,of=[],left])=>el('div','quest',el('div','mini alarm',of.length?el('div','faces',...of.slice(0,4).map(robotOf2)):px(i),el('div','',of.length?el('b','who3',of.map(a=>a.name).join(', ')):null,el('div',of.length?'why':'',of.length?px(i):null,el('b','',t))),left===undefined?null:mugOf(left)),el('p','mut',d),f?el('div','acts',button(f[0],'',f[1])):null)))]:[nothing('listo',L('Todo tranquilo: nadie te espera y no hay problemas.','All quiet: nobody is waiting for you and there are no problems.'))])}
   if(panel.tab==='bitacora')page.append(...diary.length?[el('div','',...diary.map(d=>el('div','entry',el('time','',hour(d.at*1000)),ICONS[d.kind]?px(ICONS[d.kind]):el('span','','·'),el('span','',d.who?el('b','',d.who+' '):'',String(d.text??'').slice(0,200))))),el('div','acts',button(L('Vaciar bitácora','Clear log'),'',()=>{diary=[];store('bitacora',diary);panel.sig='';drawPanel()}))]:[nothing('bitacora',L('Aquí quedará lo que pase en la oficina: quién termina, quién te necesita y quién sube de nivel.','What happens at the office will show up here: who finishes, who needs you and who levels up.'))])
-  if(panel.tab==='logros')page.append(el('div','',...Object.entries(FEATS).map(([k,[i,t,d,f,goal]])=>{const n=Math.min(goal,f()),bar=el('i');bar.style.width=(feats[k]?100:n/goal*100)+'%';return el('div','feat'+(feats[k]?'':' locked'),px(i),el('div','',el('b','',t),el('div','mut small',d+(feats[k]?' · conseguido':` · ${n}/${goal}`)),el('div','bar',bar)))})))
+  if(panel.tab==='logros')page.append(el('div','',...Object.entries(FEATS).map(([k,[i,t,d,f,goal]])=>{const n=Math.min(goal,f()),bar=el('i');bar.style.width=(feats[k]?100:n/goal*100)+'%';return el('div','feat'+(feats[k]?'':' locked'),px(i),el('div','',el('b','',t),el('div','mut small',d+(feats[k]?L(' · conseguido',' · unlocked'):` · ${n}/${goal}`)),el('div','bar',bar)))})))
   box.replaceChildren(bar,page);page.scrollTop=sameTab?top:0})}
 // The command bar: choose who, write, Enter.
 const dock={target:null,sig:'',sure:0,folders:null},field=el('textarea'),slots=el('div'),tale=el('div','txt'),sendIt=button('','send',()=>{const a=target();if(!field.value.trim()&&a?.place==='ghostty'&&group(a)==='running')halt(a);else shout()}),where=el('select')
@@ -790,8 +795,8 @@ function cardOf(first){const u=[],id=first.id,live=()=>data.agents.find(a=>a.id=
    el('div','acts',button(L('Sorpréndeme','Surprise me'),'',()=>{const any=list=>list[Math.floor(Math.random()*list.length)],o={color:any(SKINS),tint:any(TINTS)};for(const[,k,of]of Object.values(WARDROBE))o[k]=any(Object.keys(of));dress(id,o)}),button(L('Quitar todo','Take it all off'),'',()=>{alias.value='';dress(id,{color:'',tint:'',hat:'',top:'',face:'',item:'',alias:''})}))]}
  const sheet=el('div','sheet',bar,page),chat=el('div','talk',el('p','mut',L('Leyendo la conversación…','Reading the conversation…')));let size=null,reading=false
  async function listen2(){const a=live();if(side!=='charla'||reading||size===a.size)return;reading=true
-  try{const c=await(await fetch('/chat?'+new URLSearchParams({id}))).json(),out=[];let acts=0,last='';const flushActs=()=>{if(acts)out.push(el('div','t',`⚙️ ${acts===1?last:`${acts} acciones · ${last}`}`));acts=0}
-   for(const x of c.items){if(x.k==='tool'){acts++;last=x.name;continue}if(x.k==='result')continue;flushActs();if(x.k==='note')out.push(el('div','t',fromReader(x.text)));else{const m=markdown(x.text);m.className='b box '+(x.k==='agent'?'bot':x.k);if(x.k==='peer')m.prepend(el('b','',fromReader(x.who)+': '));out.push(m)}}flushActs()
+  try{const c=await(await fetch('/chat?'+new URLSearchParams({id}))).json(),out=[];readerItems(c.items??[]);let acts=0,last='';const flushActs=()=>{if(acts)out.push(el('div','t',`⚙️ ${acts===1?last:L(`${acts} acciones · ${last}`,`${acts} actions · ${last}`)}`));acts=0}
+   for(const x of c.items){if(x.k==='tool'){acts++;last=x.name;continue}if(x.k==='result')continue;flushActs();if(x.k==='note')out.push(el('div','t',x.text));else{const m=markdown(x.text);m.className='b box '+(x.k==='agent'?'bot':x.k);if(x.k==='peer')m.prepend(el('b','',x.who+': '));out.push(m)}}flushActs()
    const low=page.scrollHeight-page.scrollTop-page.clientHeight<80||size===null;size=a.size;chat.replaceChildren(...out.length?out.slice(-60):[el('p','mut',L('Todavía no hay mensajes. Escríbele abajo.','No messages yet. Write to it below.'))]);if(low&&side==='charla')page.scrollTop=page.scrollHeight}
   catch{chat.replaceChildren(el('p','bad',L('No se pudo leer esta conversación.','This conversation could not be read.')))}reading=false}
  function wear(){again(sheet,()=>{tabs(bar,[['charla',L('Charla','Chat')],['estado',L('Estado','Status')],['ropa',L('Ropa','Clothes')]],side,k=>{side=k;wear()});const at=page.scrollTop,same=page.dataset.side===side;page.dataset.side=side;page.replaceChildren(...side==='charla'?[chat]:side==='estado'?status:wardrobe());page.scrollTop=same?at:side==='charla'?page.scrollHeight:0});listen2()}
@@ -915,7 +920,7 @@ function listen(){source?.close();source=new EventSource('/events'+(document.hid
   lost||=setTimeout(()=>{live.textContent=L('Sin conexión: la sesión «Agentes» está cerrada','Offline: the session that keeps this page is closed');live.className='off'},2500)
   // Closed for good (a refusal), the browser does not try again by itself.
   if(source.readyState===2)setTimeout(listen,3000)}
- source.onmessage=e=>{clearTimeout(lost);lost=0;const first=!data;data=JSON.parse(e.data);for(const a of data.agents){if(a.act)a.act.text=fromReader(a.act.text);if(EN&&a.task?.by==='Tú')a.task.by='you';a.real=a.name;a.name=looks[a.id]?.alias||(a.isSelf?L('Central','Headquarters'):a.name)}live.textContent=L('En vivo','Live');live.className='';newcomers();chronicle();watch();drawDoor();drawList();drawHead();drawPanel();drawHud();drawDock();if(office.pick)drawCard();if(office.on&&!office.timer)run()
+ source.onmessage=e=>{clearTimeout(lost);lost=0;const first=!data;data=JSON.parse(e.data);for(const a of data.agents){if(a.act)a.act.text=toolText(a.act.text,a.act.tool);if(EN&&a.task?.by==='Tú')a.task.by='you';a.real=a.name;a.name=looks[a.id]?.alias||(a.isSelf?L('Central','Headquarters'):a.name)}live.textContent=L('En vivo','Live');live.className='';newcomers();chronicle();watch();drawDoor();drawList();drawHead();drawPanel();drawHud();drawDock();if(office.pick)drawCard();if(office.on&&!office.timer)run()
   if(first&&localStorage.getItem('inicio')!=='lista'){show(true);pour(null,true)}
   else if(first&&innerWidth>860){let id=null;try{id=sessionStorage.getItem('agente')}catch{}
    const a=data.agents.find(a=>a.id===id)??data.agents.find(a=>!a.isSelf&&group(a)==='running')??data.agents[0];if(a)choose(a.id)}

@@ -9,7 +9,7 @@ export type Agent = {
   task: { title: string; at: number; by: string } | null
   /** What the agent last declared with `: avance 2/5 paso`; null until it does. */
   mark: { done: number; total: number; step: string } | null
-  act: { text: string; at: number } | null
+  act: { text: string; at: number; tool?: string } | null
   said: string | null
   ctx: number
   /** The tokens it may hold before it is compacted; 0 when that is not known. */

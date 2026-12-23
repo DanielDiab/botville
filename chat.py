@@ -54,7 +54,7 @@ def items(e, label):
             elif b.get('type') == 'tool_use':
                 args = b.get('input') or {}
                 body = args.get('command') if b.get('name') == 'Bash' else json.dumps(args, ensure_ascii=False, indent=2)
-                out.append({'k': 'tool', 'id': b.get('id'), 'name': label(b.get('name', ''), args), 'text': clip(body or '')})
+                out.append({'k': 'tool', 'id': b.get('id'), 'name': label(b.get('name', ''), args), 'tool': b.get('name', ''), 'text': clip(body or '')})
     elif kind == 'user':
         content, origin = e['message'].get('content'), e.get('origin') or {}
         results = [b for b in content if b.get('type') == 'tool_result'] if isinstance(content, list) else []
