@@ -1,6 +1,8 @@
 // The arcade's feats, and what each one unlocks in the office: [game, goal, icon, title, choice, option].
 // «partidas» counts the games played, «premios» the other prizes won.
-const GNAME={helice:L('Hélice','Propeller'),serpiente:L('Serpiente','Snake'),bichos:L('Caza de bugs','Bug Hunt'),muros:L('Rompemuros','Brick Breaker'),cruce:L('Cruce','Crossing'),bloques:L('Bloques','Blocks'),laberinto:L('Laberinto','Maze'),turno:L('Turno de noche','Night Shift')}
+const GNAME={helice:L('Hélice','Propeller'),serpiente:L('Serpiente','Snake'),bichos:L('Caza de bugs','Bug Hunt'),muros:L('Rompemuros','Brick Breaker'),cruce:L('Cruce','Crossing'),bloques:L('Bloques','Blocks'),laberinto:L('Laberinto','Maze'),turno:L('Turno de noche','Night Shift'),golosinas:L('Golosinas','Treats'),rebano:L('Rebaño','Herding'),saltos:L('Saltos','Hops')}
+// The garden's games: played with the pets, from their house, and not in the arcade.
+const GARDEN=['golosinas','rebano','saltos']
 const PRIZES={ficha:['partidas',1,'arcade',L('Primera ficha','First coin')],piloto:['helice',10,'helice',L('Piloto','Pilot'),'hat','helice'],as:['helice',30,'helice',L('As del aire','Flying ace'),'mascota','dron'],
  encantador:['serpiente',20,'serpiente',L('Encantador de serpientes','Snake charmer'),'mascota','serpiente'],anaconda:['serpiente',40,'serpiente','Anaconda','pared','neon'],
  despegue:['bichos',500,'bicho',L('Despegue','Lift-off'),'mapa','nave'],cazador:['bichos',1000,'bicho',L('Cazador de bugs','Bug hunter'),'vista','nebulosa'],cero:['bichos',2500,'bicho',L('Cero bugs','Zero bugs'),'hat','antenas'],
@@ -8,10 +10,14 @@ const PRIZES={ficha:['partidas',1,'arcade',L('Primera ficha','First coin')],pilo
  peaton:['cruce',50,'cruce',L('Peatón seguro','Safe walker'),'mascota','tortuga'],pasillo:['cruce',200,'cruce',L('Rey del pasillo','Hallway king'),'hat','casco'],
  apilador:['bloques',150,'bloques',L('Apilador','Stacker'),'alfombra','arcoiris'],bodega:['bloques',500,'bloques',L('Jefe de bodega','Warehouse boss'),'top','pixel'],
  escapista:['laberinto',150,'laberinto',L('Escapista','Escape artist'),'mascota','fantasma'],agenda:['laberinto',500,'laberinto',L('Agenda libre','Clear calendar'),'mapa','salon'],
+ ladrillo:['muros',800,'muros',L('Ladrillo a ladrillo','Brick by brick'),'mascota','buho'],bambu:['bloques',1000,'bloques',L('Torre de bambú','Bamboo tower'),'mascota','panda'],
+ gloton:['golosinas',25,'hueso',L('Goloso','Sweet tooth'),'mascota','conejo'],festin:['golosinas',60,'hueso',L('Festín','Feast'),'mascota','hamster'],
+ pastor:['rebano',8,'rebano',L('Pastor','Shepherd'),'mascota','pato'],granja:['rebano',20,'rebano',L('Gran pastor','Head shepherd'),'mascota','zorro'],
+ saltarin:['saltos',15,'salto',L('Saltarín','Bouncy'),'mascota','rana'],canguro:['saltos',40,'salto',L('Canguro','Kangaroo'),'mascota','axolote'],
  jugon:['partidas',30,'joystick',L('Jugón','Gamer'),'item','joystick'],secreto:['turno',6,'luna',L('Seis de la mañana','Six in the morning'),'mascota','pizzabot','secret'],maestro:['premios',0,'logros',L('Maestro del arcade','Arcade master'),'alfombra','arcade']}
-PRIZES.maestro[1]=Object.values(PRIZES).filter(q=>q[4]&&!q[6]).length-1
+PRIZES.maestro[1]=Object.values(PRIZES).filter(q=>q[4]&&!q[6]&&!GARDEN.includes(q[0])).length-1
 const prizeName=(k,v)=>{const c=CHOICES[k],w=Object.values(WARDROBE).find(([,key])=>key===k);return c?`${c[0]}: ${c[1][v]}`:`${w[0]}: ${w[2][v]}`}
-const played=game=>game==='premios'?Object.keys(PRIZES).filter(id=>id!=='maestro'&&PRIZES[id][4]&&!PRIZES[id][6]&&feats?.[id]).length:topOf(game)
+const played=game=>game==='premios'?Object.keys(PRIZES).filter(id=>id!=='maestro'&&PRIZES[id][4]&&!PRIZES[id][6]&&!GARDEN.includes(PRIZES[id][0])&&feats?.[id]).length:topOf(game)
 const goalText=([game,goal])=>game==='partidas'?goal>1?L(`Juega ${goal} partidas en el arcade`,`Play ${goal} arcade games`):L('Juega tu primera partida en el arcade','Play your first arcade game'):game==='premios'?L('Gana los demás premios del arcade','Win every other arcade prize'):game==='turno'?L('Sobrevive una noche entera en la pizzería','Survive a whole night at the pizzeria'):L(`Haz ${goal} puntos en ${GNAME[game]}`,`Score ${goal} in ${GNAME[game]}`)
 for(const[id,q]of Object.entries(PRIZES))FEATS[id]=[q[2],q[3],goalText(q)+(q[4]?L(' · premio: ',' · prize: ')+prizeName(q[4],q[5]):''),()=>played(q[0]),q[1]]
 // Which feat still keeps this option locked, if any.
@@ -237,7 +243,7 @@ const GAMES={
     const scared=s.fright&&v.mode==='chase';paint(g,CAL,x,y,scared?s.fright<40&&(n>>2)%2?'#eceae4':'#3f6fb5':v.c)}
    if(!s.over)paint(g,CHOMP[(s.me.dir[0]||s.me.dir[1])&&(n>>2)%2?1:0],MX+s.me.x,MY+s.me.y,'#d97757')
    sparks(g,s);for(let i=0;i<s.lives-1;i++)box(g,'#d97757',4+i*6,7,4,4);digits(g,s.score,null,7,'#ffffff',1)}},
- turno:{name:GNAME.turno,icon:'luna',secret:true,help:L('← → puertas · ↑ cámaras, y ← → para cambiarlas · Espacio: luces','← → doors · ↑ cameras, then ← → to switch · Space: lights'),
+ turno:{name:GNAME.turno,icon:'luna',where:'pizzeria',help:L('← → puertas · ↑ cámaras, y ← → para cambiarlas · Espacio: luces','← → doors · ↑ cameras, then ← → to switch · Space: lights'),
   start:()=>shift({night:1,score:0}),
   step(s,i){if(s.scare){if(--s.scare===0)s.over=true;return}
    if(s.dawn){if(--s.dawn===0)Object.assign(s,shift({night:s.night+1,score:s.score}));return}
@@ -246,26 +252,26 @@ const GAMES={
    s.light=i.held.has('fire')&&!s.cam&&s.power>0
    s.power=Math.max(0,s.power-(.005+(s.doorL?.016:0)+(s.doorR?.016:0)+(s.light?.03:0)+(s.cam?.008:0)))
    if(s.power<=0){Object.assign(s,{doorL:false,doorR:false,cam:false,light:false});if(++s.dark>=s.darkAt)caught(s,0);return}
-   // Each one moves when its turn comes and the dice say so; at a door it waits a moment, then goes in or back.
-   for(const[j,b]of s.bots.entries()){if(b.room>=4){if(--b.wait<=0){if(s[b.room===4?'doorL':'doorR']){b.room=b.room===4?2:3;b.cool=Math.round(rnd(120,220))}else return caught(s,j)}continue}
+   // Each one moves when its turn comes and the dice say so; at a door it waits a moment, then goes in or back to the stage.
+   for(const[j,b]of s.bots.entries()){if(b.room>=4){if(--b.wait<=0){if(s[b.room===4?'doorL':'doorR']){b.room=0;b.cool=Math.round(rnd(120,220))}else return caught(s,j)}continue}
     if(--b.cool>0)continue;b.cool=Math.round(rnd(90,170));if(s.cam&&s.view===b.room||rnd(0,20)>=b.agg)continue
     b.room=b.room===0?1:b.room===1?(j===0?2:j===1?3:Math.random()<.5?2:3):b.room===2?4:5;if(b.room>=4)b.wait=Math.round(rnd(75,135))}},
   draw(g,s,n){if(s.scare){box(g,'#1a0306',0,0,AW,AH);mascot(g,s.who,AW/2-54+Math.round(rnd(-4,4)),30+Math.round(rnd(-4,4)),12,null,'#ff5a4f');return}
    if(s.dawn){for(let y=0;y<AH;y+=4)box(g,mix('#2a1d4a','#f2b78c',y/AH*(1-s.dawn/100)),0,y,AW,4);digits(g,6,null,62,'#ffd34d',6);word(g,'AM',57,104,'#ffd34d',3);return}
    if(s.cam&&s.power>0)feed(g,s,n);else guardRoom(g,s,n);nightHud(g,s)}}}
 
-const arcade={on:false,game:null,s:null,timer:0,n:0,wait:0,fresh:false,held:new Set(),press:[]}
+const arcade={on:false,game:null,where:null,s:null,timer:0,n:0,wait:0,fresh:false,held:new Set(),press:[]}
 let records=stored('arcade',{});if(typeof records!=='object'||Array.isArray(records))records={}
 const topOf=k=>Number.isFinite(records[k])?records[k]:0
 const PADS={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',' ':'fire',Enter:'fire'}
 function onArcade(e){if(!office.floor)return false;const r=$('canvas').getBoundingClientRect(),x=(e.clientX-r.left)/office.k,y=(e.clientY-r.top)/office.k-office.floor.T;return office.floor.extras.some(c=>c.kind==='juegos'&&Math.abs(c.x-x)<=17&&y>=c.y-31&&y<=c.y+1)}
-const listed=()=>Object.keys(GAMES).filter(k=>!GAMES[k].secret)
+const listed=()=>Object.keys(GAMES).filter(k=>(GAMES[k].where??null)===arcade.where)
 function onGuard(e){if(!office.floor)return false;const r=$('canvas').getBoundingClientRect(),x=(e.clientX-r.left)/office.k,y=(e.clientY-r.top)/office.k-office.floor.T;return office.floor.extras.some(c=>c.kind==='vigilancia'&&Math.abs(c.x-x)<=22&&y>=c.y-30&&y<=c.y+1)}
-function openArcade(only){if(arcade.on)return;held.clear();if(office.pick)pick(null);if(panel.on)closePanel();if(mail.on)closeMail();if(notes.on)closeNotes();arcade.on=true;arcade.game=null;arcade.s=null;arcade.only=only??null
+function openArcade(only,where=null){if(arcade.on)return;arcade.where=where;held.clear();if(office.pick)pick(null);if(panel.on)closePanel();if(mail.on)closeMail();if(notes.on)closeNotes();arcade.on=true;arcade.game=null;arcade.s=null;arcade.only=only??null
  const c=arcade.canvas=board(AW,AH),x=button('×','x',closeArcade);c.tabIndex=0;c.setAttribute('role','img');c.setAttribute('aria-label',L('La pantalla de la máquina','The arcade screen'));x.setAttribute('aria-label',L('Cerrar','Close'))
  c.onpointerdown=e=>{e.preventDefault();c.focus();if(arcade.game)arcade.press.push('fire')}
  arcade.top=el('span','topOf');arcade.note=el('p','note');arcade.menu=el('div','games')
- $('arcade').replaceChildren(el('div','fr cab',el('div','top',el('h2','',only?GAMES[only].name:'Arcade'),arcade.top,x),c,arcade.menu,arcade.note));$('arcade').hidden=false
+ $('arcade').replaceChildren(el('div','fr cab',el('div','top',el('h2','',only?GAMES[only].name:where==='jardin'?L('Juegos del jardín','Garden games'):'Arcade'),arcade.top,x),c,arcade.menu,arcade.note));$('arcade').hidden=false
  drawArcade();clearInterval(arcade.timer);arcade.timer=setInterval(playTick,1000/30);if(only)play(only);playTick()}
 function closeArcade(){if(!arcade.on)return;arcade.on=false;clearInterval(arcade.timer);arcade.timer=0;arcade.held.clear();$('arcade').hidden=true;$('arcade').replaceChildren();document.activeElement?.blur()}
 function play(k){arcade.game=k;arcade.s=GAMES[k].start();arcade.wait=0;arcade.fresh=false;arcade.press=[];drawArcade();arcade.canvas.focus()}

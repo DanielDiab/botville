@@ -1,6 +1,12 @@
 // The mailbox on the office's table: what is new in the page, and a guide to all of it. Each entry can be tried
 // from here. What was last read is kept in this browser; until then the table shows a «!».
 const NEWS=[
+ {id:'jardin',at:'2026-12-23',icon:'jardin',title:L('El jardín de las mascotas','The pets\' garden'),
+  items:[L('La puerta de la pared lleva al jardín, donde pasean libres todas las mascotas que has desbloqueado. Acaricia una y te sigue un rato.','The door in the wall leads to the garden, where every pet you have unlocked walks free. Pat one and it follows you for a while.'),
+   L('En su casita hay 3 juegos para jugar con ellas: Golosinas, Rebaño y Saltos.','Their house holds 3 games to play with them: Treats, Herding and Hops.'),
+   L('8 mascotas nuevas para ganar: conejo, hámster, pato, zorro, rana, ajolote, búho y panda.','8 new pets to win: rabbit, hamster, duck, fox, frog, axolotl, owl and panda.'),
+   L('Cuatro estilos en Decorar → Jardín: clásico, japonés con sakuras, europeo y tropical. La vista, la hora y el clima son los de la oficina.','Four styles in Decorate → Garden: classic, Japanese with sakuras, European and tropical. The view, the time and the weather are the office\'s.')],
+  act:[L('Ir al jardín','Go to the garden'),()=>goGarden(true)]},
  {id:'lienzo',at:'2026-12-23',icon:'lapiz',title:L('Pinta los escritorios','Paint the desks'),
   items:[L('Con el lápiz, junto al pincel, eliges el escritorio de un agente y pintas la decoración de su derecha, con pincel, borrador, cubo y 16 colores.','With the pencil, next to the brush, you pick an agent\'s desk and paint the decoration on its right, with a brush, an eraser, a bucket and 16 colours.')],
   act:[L('Pintar un escritorio','Paint a desk'),()=>pickDesk(true)]},
@@ -53,6 +59,7 @@ const GUIDE=[
  ['decorar',L('Decorar','Decorate'),L('Mapas, ambientes, vista, hora, clima, paredes, piso, alfombra, fiestas, mascota y tu propio personaje.','Maps, moods, view, time, weather, walls, floor, rug, parties, pet and your own character.'),'',()=>openPanel('decorar')],
  ['camisa',L('Ropa de los robots','Robot clothes'),L('En la ficha de cada agente: sombrero, ropa, cara, algo en la mano, color y un apodo.','In each agent\'s card: hat, clothes, face, something in hand, colour and a nickname.')],
  ['arcade',L('Arcade','Arcade'),L('Las máquinas de la oficina tienen 7 juegos; sus récords ganan logros y premios.','The office machines hold 7 games; their records win feats and prizes.'),'E',()=>openArcade()],
+ ['pata',L('Jardín','Garden'),L('Por la puerta de la pared: todas tus mascotas desbloqueadas pasean ahí. Acaricia una y te sigue; en su casita hay 3 juegos que ganan más mascotas.','Through the door in the wall: all your unlocked pets walk there. Pat one and it follows you; their house holds 3 games that win more pets.'),'E',()=>goGarden(true)],
  ['avisos',L('Avisos','Alerts'),L('Un sonido y una notificación cuando un agente te necesita o termina. Se encienden en la barra lateral.','A sound and a notification when an agent needs you or finishes. Turn them on in the sidebar.')],
  ['lista',L('Atajos','Shortcuts'),L('WASD caminar · E usar lo que está cerca · Enter escribir · M misiones · R radar · B bitácora · N nuevo agente · 1–9 elegir agente · Esc cerrar.','WASD walk · E use what is near · Enter write · M missions · R radar · B log · N new agent · 1–9 pick an agent · Esc close.')]]
 const mail={on:false,tab:'novedades'},readMail=()=>stored('buzon',null)
