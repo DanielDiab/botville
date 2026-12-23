@@ -148,6 +148,16 @@ function drawStage(){const c=shown?.canvas,a=data.agents.find(a=>a.id===office.p
  g.save();g.translate(16,14);const mood=group(a);drawBig(g,a,looks[a.id],{dy:Math.round(Math.sin(n/(z?14:mood==='running'?3:8))*1.4),shut:z||n%52>49,mood:z?'zzz':mood});g.restore()
  if(z)[0,1,2].forEach(i=>{const t=(n/10+i*.9)%3;g.globalAlpha=Math.max(0,1-t/3);ZED.forEach((r,j)=>[...r].forEach((q,k)=>{if(q==='#')box(g,'#fff6ec',Math.round(118+t*9)+k*2,Math.round(62-t*18)+j*2,2,2)}))});g.globalAlpha=1
  if(mood==='running')for(let i=0;i<5;i++){const t=(n/16+i*.2)%1;g.globalAlpha=1-t;box(g,'#fff1b8',Math.round(cx-50+i*25),Math.round(by-8-t*70),2,2)}g.globalAlpha=1}
+// The card's box widens from its left edge: dragged, or with a double click between its two sizes. The agent keeps
+// to the middle of what is left. The width is kept in this browser.
+const SHEET={min:320,wide:.62},sheetFits=w=>{const c=$('card').getBoundingClientRect().width;return Math.round(Math.max(SHEET.min,Math.min(w,c*.7)))}
+function sheetWidth(w){const c=$('card');if(!w){c.classList.remove('wide');c.style.removeProperty('--sheet');try{localStorage.removeItem('ficha')}catch{}return}c.classList.add('wide');c.style.setProperty('--sheet',sheetFits(w)+'px');try{localStorage.setItem('ficha',String(Math.round(w)))}catch{}}
+function grip(){const g=el('div','grip'),c=$('card');g.title=L('Arrastra para ampliar · doble clic: ancho o normal','Drag to widen · double click: wide or normal');g.setAttribute('aria-hidden','true')
+ const kept=+(localStorage.getItem('ficha')??0);if(kept)requestAnimationFrame(()=>sheetWidth(kept))
+ g.onpointerdown=e=>{e.preventDefault();g.setPointerCapture(e.pointerId);c.classList.add('sizing')}
+ g.onpointermove=e=>{if(!g.hasPointerCapture(e.pointerId))return;const r=c.getBoundingClientRect(),pad=parseFloat(getComputedStyle(c).paddingRight);sheetWidth(r.right-pad-e.clientX)}
+ g.onpointerup=g.onpointercancel=()=>c.classList.remove('sizing')
+ g.ondblclick=()=>sheetWidth(c.classList.contains('wide')?0:c.getBoundingClientRect().width*SHEET.wide);return g}
 function cardOf(first){const u=[],id=first.id,live=()=>data.agents.find(a=>a.id===id)??first,canvas=board(18*BIG+16,15*BIG+34)
  canvas.setAttribute('role','img');canvas.setAttribute('aria-label',L('El agente de cerca','The agent up close'))
  const x=button(L('← Oficina','← Office'),'glass x',()=>pick(null)),prev=button('‹','glass',()=>beside(-1)),next=button('›','glass',()=>beside(1));prev.setAttribute('aria-label',L('Agente anterior','Previous agent'));next.setAttribute('aria-label',L('Agente siguiente','Next agent'))
@@ -178,7 +188,7 @@ function cardOf(first){const u=[],id=first.id,live=()=>data.agents.find(a=>a.id=
   return[naming,dots('color',SKINS,hue(live()),'Color'),chips,el('div','tiles',...Object.entries(of).map(([v,t])=>tile(k+v,(l[k]??'')===v,mini({...l,[k]:v}),t,()=>dress(id,{[k]:v}),lockOf(k,v)))),
    ...shelf==='ropa'||l.item==='libro'||l.item==='globo'?[dots('tint',TINTS,l.tint??TINTS[0],L('Color de la ropa y los objetos','Colour of clothes and objects'))]:[],
    el('div','acts',button(L('Sorpréndeme','Surprise me'),'',()=>{const any=list=>list[Math.floor(Math.random()*list.length)],o={color:any(SKINS),tint:any(TINTS)};for(const[,k,of]of Object.values(WARDROBE))o[k]=any(unlocked(k,of));dress(id,o)}),button(L('Quitar todo','Take it all off'),'',()=>{alias.value='';dress(id,{color:'',tint:'',hat:'',top:'',face:'',item:'',alias:''})}))]}
- const sheet=el('div','sheet',bar,page),chat=el('div','talk',el('p','mut',L('Leyendo la conversación…','Reading the conversation…')));let size=null,reading=false
+ const sheet=el('div','sheet',bar,page,grip()),chat=el('div','talk',el('p','mut',L('Leyendo la conversación…','Reading the conversation…')));let size=null,reading=false
  async function listen2(){const a=live();if(side!=='charla'||reading||size===a.size)return;reading=true
   try{const c=await(await fetch('/chat?'+new URLSearchParams({id}))).json(),out=[];readerItems(c.items??[]);let acts=0,last='';const flushActs=()=>{if(acts)out.push(el('div','t',`⚙️ ${acts===1?last:L(`${acts} acciones · ${last}`,`${acts} actions · ${last}`)}`));acts=0}
    for(const x of c.items){if(x.k==='tool'){acts++;last=x.name;continue}if(x.k==='result')continue;flushActs();if(x.k==='note')out.push(el('div','t',x.text));else{const m=markdown(x.text);m.className='b box '+(x.k==='agent'?'bot':x.k);if(x.k==='peer')m.prepend(el('b','',x.who+': '));out.push(m)}}flushActs()
