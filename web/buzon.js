@@ -1,6 +1,8 @@
 // The mailbox on the office's table: what is new in the page, and a guide to all of it. Each entry can be tried
 // from here. What was last read is kept in this browser; until then the table shows a «!».
 const NEWS=[
+ {id:'muebles',at:'2026-12-22',icon:'arcade',title:L('El arcade y el buzón, en todos los mapas','The arcade and the mailbox, in every map'),
+  items:[L('Las máquinas y la mesa del buzón están ahora en cada mapa; los muebles propios de cada uno se movieron hacia las paredes.','The machines and the mailbox table are now in every map; each map\'s own furniture moved towards the walls.')]},
  {id:'tablero',at:'2026-12-22',icon:'tablero',title:L('Tablero de notas','Notes board'),
   items:[L('El tablero de la pared de la oficina se abre con un clic o con E: pon notas de colores, escríbelas, muévelas y quítalas.','The board on the office wall opens with a click or E: pin coloured notes, write on them, move them and take them off.')],
   act:[L('Abrir el tablero','Open the board'),()=>openNotes()]},

@@ -6,9 +6,19 @@ const spots=(lane,all)=>all.map(([x,y,via])=>({x,y:lane+y,via:via??x}))
 const SOFA=[[17,22,32],[17,38,32]]
 // The floor is made to measure: as many desks and as much lounge as the window holds. `T` cells of wall go over it,
 // under the counters, and `foot` cells of floor below, under the dialogue.
-function makeFloor(W,use,T,foot,wide){const cols=wide?Math.max(3,Math.min(6,Math.floor((W-12)/68))):Math.max(2,Math.min(3,Math.floor(W/84))),pitch=Math.min(Math.floor((W-8)/cols),100),xs=Array.from({length:cols},(_,i)=>Math.round(W/2+(i-(cols-1)/2)*pitch))
+// The lounge's furniture: the arcade and the mailbox's table in every map, and each map's own pieces besides. One
+// side of the rug each, the shared ones nearer to it, and the left one after the corner of the party's tree; what does
+// not fit is left out, the map's own first. Each piece gets its own width and the gaps are even, so that none covers
+// another. The small pictures of the menus show the map's own alone, a little tighter.
+const SHARED=['juegos','mesa'],WIDTH={juegos:36,mesa:44,barra:48,mesitas:52,estante:44,lectura:44,fuente:44,flores:44,holo:44,capsula:44}
+function furnish(W,lane,rug,wide,peek){const m=(W-rug)/2,sides=[]
+ if(W>=400)sides.push({a:wide?68:34,b:m-6,y:lane+44,left:true,put:[]});if(wide&&W>=290)sides.push({a:m+rug+6,b:W-34,y:lane+42,put:[]})
+ const own=MAPS[deco.mapa].extras,want=peek&&own.length?own:[...SHARED,...own],gap=peek?2:6,room=(o,k)=>o.put.reduce((n,q)=>n+WIDTH[q],WIDTH[k])+gap*(o.put.length+2)<=o.b-o.a
+ want.forEach((k,i)=>{const at=[sides[i%sides.length],sides[(i+1)%sides.length]].find(o=>o&&room(o,k));at?.put.push(k)})
+ return sides.flatMap(o=>{const of=o.left?[...o.put].reverse():o.put,free=(o.b-o.a-of.reduce((n,k)=>n+WIDTH[k],0))/(of.length+1);let x=o.a+free;return of.map(kind=>{const e={kind,x:Math.round(x+WIDTH[kind]/2),y:o.y,w:WIDTH[kind]};x+=WIDTH[kind]+free;return e})})}
+function makeFloor(W,use,T,foot,wide,peek){const cols=wide?Math.max(3,Math.min(6,Math.floor((W-12)/68))):Math.max(2,Math.min(3,Math.floor(W/84))),pitch=Math.min(Math.floor((W-8)/cols),100),xs=Array.from({length:cols},(_,i)=>Math.round(W/2+(i-(cols-1)/2)*pitch))
  const rows=Math.max(1,Math.min(wide?3:4,1+Math.floor((use-162)/38))),gap=Math.min(54,38+Math.floor(Math.max(0,use-162-(rows-1)*38)/rows/1.6)),ys=Array.from({length:rows},(_,i)=>66+i*gap),lane=ys.at(-1)+22,mid=cols>>1,rug=Math.round(Math.min(W*.36,150)),tree=wide?[50,use-6]:[W-16,use-4]
- const[one,two]=MAPS[deco.mapa].extras,extras=[];if(W>=400)extras.push({kind:one,x:Math.round((66+(W-rug)/2)/2),y:lane+44,w:44});if(W>=290&&wide)extras.push({kind:two,x:Math.round((W-34+(W+rug)/2)/2),y:lane+42,w:46})
+ const extras=furnish(W,lane,rug,wide,peek)
  const lows=[20,46,24,54,28,50,22,58],spots=[...SOFA];for(let x=68,i=0;x<W-34;x+=wide?23:20,i++)if(!extras.some(e=>Math.abs(e.x-x)<e.w/2+7)&&Math.abs(tree[0]-x)>18)spots.push([x,Math.min(lows[i%8],use-lane-6)])
  return{W,H:use+foot,use,T,mapa:deco.mapa,lane,xs,pitch,rug,tree,extras,board:Math.round((xs[mid-1]+xs[mid])/2),plants:wide?[W-12,10,58]:[W-10,46],
   desks:desks(xs,ys).sort((a,b)=>Math.abs(a.x-W/2)-Math.abs(b.x-W/2)+(b.y-a.y)*.4),spots:spots.map(([x,y,via])=>({x,y:lane+y,via:via??x}))}}
@@ -53,11 +63,11 @@ const PLANKS={madera:['#b98d5f','#b08457','#a0764c'],clara:['#dcc29a','#d3b88e',
 const RUGS={arcoiris:[[0,'#e0544a'],[2,'#e8935a'],[4,'#f0c544'],[6,'#4fae7b'],[8,'#4e9bdc'],[10,'#a582dd']],arcade:[[0,'#e86fa6'],[2,'#1d1640'],[4,'#63e6a5'],[5,'#1d1640'],[8,'#2a1d4a']],morada:[[0,'#7d5a86'],[3,'#96719f'],[7,'#7d5a86'],[9,'#8b6694']],azul:[[0,'#2f5f8a'],[3,'#8fb8d8'],[5,'#2f5f8a'],[9,'#3d74a3']],verde:[[0,'#3c6b47'],[3,'#a9c79a'],[5,'#3c6b47'],[9,'#4b8058']],roja:[[0,'#8f2f34'],[3,'#d9a066'],[5,'#8f2f34'],[9,'#a53d42']],naranja:[[0,'#3a2350'],[3,'#e07b28'],[6,'#3a2350'],[9,'#4a2f63']],navidad:[[0,'#a5353a'],[3,'#efe6d6'],[5,'#a5353a'],[9,'#2f6b42'],[11,'#b8434a']],ninguna:[]}
 const deco={...PLAIN}
 // Each map has its own floors (where they work, where they rest), wall, desks, furniture and lamps.
-const MAPS={oficina:{work:'moqueta',rest:'madera',wall:WALLS.crema,desk:['#5d4029','#7a5638','#a87b50','#bd9061'],extras:['juegos','mesa'],glow:'#ffe0b0',side:'#ffd3a0',rug:'morada'},
+const MAPS={oficina:{work:'moqueta',rest:'madera',wall:WALLS.crema,desk:['#5d4029','#7a5638','#a87b50','#bd9061'],extras:[],glow:'#ffe0b0',side:'#ffd3a0',rug:'morada'},
  cafe:{work:'damero',rest:'oscura',wall:WALLS.ladrillo,brick:true,desk:['#4a2c1c','#6b4128','#d9b98c','#ecd3aa'],extras:['barra','mesitas'],glow:'#ffcf8a',side:'#ff9d6b',rug:'naranja'},
  biblioteca:{work:'espiga',rest:'oscura',wall:['#6f8872','#5b725e','#4a3526'],desk:['#3d2417','#57351f','#7d4d2c','#965f38'],extras:['estante','lectura'],glow:'#ffd99a',side:'#a8e0b0',rug:'verde'},
  jardin:{work:'cesped',rest:'tarima',wall:['#cfe3d6','#a9c7b3','#5d7d68'],desk:['#6d5a3a','#8d7549','#c4a76c','#d9bf86'],extras:['fuente','flores'],glow:'#fff0b5',side:'#c4f0a8',rug:'azul'},
- salon:{work:'moqueta',rest:'damero',wall:WALLS.neon,desk:['#2c313d','#414857','#8d97a8','#b4bdcb'],extras:['juegos','juegos'],glow:'#ffc2e6',side:'#9fe8ff',rug:'arcade'},
+ salon:{work:'moqueta',rest:'damero',wall:WALLS.neon,desk:['#2c313d','#414857','#8d97a8','#b4bdcb'],extras:['juegos'],glow:'#ffc2e6',side:'#9fe8ff',rug:'arcade'},
  nave:{work:'metal',rest:'rejilla',wall:['#717a8c','#5a6273','#343946'],desk:['#2c313d','#414857','#8d97a8','#b4bdcb'],extras:['holo','capsula'],glow:'#8fd8ff',side:'#d59cff',rug:'ninguna'}}
 const spacey=()=>deco.vista==='espacio'||deco.vista==='nebulosa',mapNow=()=>MAPS[deco.mapa],wallNow=()=>deco.pared==='auto'?mapNow().wall:WALLS[deco.pared],isBrick=()=>deco.pared==='ladrillo'||deco.pared==='auto'&&mapNow().brick
 try{const kept=JSON.parse(localStorage.getItem('decoracion')??'{}');if(!kept.mapa){if(kept.pared==='crema')delete kept.pared;if(kept.piso==='madera')delete kept.piso}for(const k in CHOICES)if(Object.hasOwn(CHOICES[k][1],kept[k]))deco[k]=kept[k]}catch{}
