@@ -80,7 +80,7 @@ const today=()=>{const d=new Date();return[d.getMonth()+1,d.getDate()]}
 let PARTY='ninguna',HATON='ninguno',SNOW=false,RAIN=false,XMAS=false
 function settle(){const[m,d]=today();PARTY=deco.fiesta!=='auto'?deco.fiesta:m===12||m===1&&d<7?'navidad':m===10&&d>23?'halloween':'ninguna'
  HATON=deco.gorro==='auto'?PARTY:deco.gorro;XMAS=PARTY==='navidad';SNOW=deco.clima==='nieve'||deco.clima==='auto'&&XMAS;RAIN=deco.clima==='lluvia'}
-function decorate(next){if(next.mapa&&next.mapa!==deco.mapa&&office.on)return pour(()=>{deco.mapa=next.mapa;run();decorate(next)});Object.assign(deco,next);try{localStorage.setItem('decoracion',JSON.stringify(deco))}catch{}
+function decorate(next){if(next.mapa&&next.mapa!==deco.mapa&&office.on)return pour(()=>{deco.mapa=next.mapa;run();decorate(next)});if(next.jardin&&next.jardin!==deco.jardin&&garden.on)return leafFall(()=>{deco.jardin=next.jardin;run();decorate(next)},next.jardin);Object.assign(deco,next);try{localStorage.setItem('decoracion',JSON.stringify(deco))}catch{}
  if(panel.on&&panel.tab==='decorar')drawPicks();office.minute=-1;office.glow='';settle();if(office.on&&data)frame()}
 const BULBS=['#ff5a4f','#ffd34d','#5fd38a','#6db8ff','#f08bd0']
 // Drawn over the robot's 11×8 cells: `b` is the piece's own colour and `c` the one chosen for the clothes.

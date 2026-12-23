@@ -20,8 +20,24 @@ const fenced=(f,x,y)=>x<6||x>f.W-6||y<54||y>f.use-2||f.pieces.some(e=>Math.abs(e
 function freeSpot(f){for(let i=0;i<30;i++){const x=rnd(10,f.W-10),y=rnd(58,f.use-6);if(!fenced(f,x,y))return[x,y]}return[f.W/2,f.use-10]}
 // Going out and coming back: the hot chocolate covers the change, as between maps.
 function goGarden(on){if(!office.on||garden.on===on)return;held.clear();if(office.pick)pick(null);if(easel.pick)pickDesk(false);closeNotes();closeMail()
- pour(()=>{garden.on=on;garden.floor=null;office.minute=-1;office.glow='';$('office').classList.toggle('garden',on);$('canvas').setAttribute('aria-label',on?L('Jardín con las mascotas','Garden with the pets'):L('Oficina con los agentes','Office with the agents'))
+ leafFall(()=>{garden.on=on;garden.floor=null;office.minute=-1;office.glow='';$('office').classList.toggle('garden',on);$('canvas').setAttribute('aria-label',on?L('Jardín con las mascotas','Garden with the pets'):L('Oficina con los agentes','Office with the agents'))
   if(!on&&office.floor)office.me={x:office.floor.door,y:58,left:false,step:0,near:null};run()})}
+// Leaves: a gust brings them in from the right until they cover the whole window, the garden changes under them,
+// and the next gust carries them off to the left. The petals of the Japanese garden are pink.
+const LEAVES={clasico:[['#3f7a42','#57ab6d'],['#c9764f','#e8935a'],['#d9a03f','#f0c544'],['#4f9450','#7bb365']],sakura:[['#d9729a','#f09cbf'],['#f09cbf','#fcd0e2'],['#e886ad','#fde4ee']],
+ europeo:[['#2f6b42','#3f8a55'],['#3f7a42','#57ab6d'],['#4f9450','#7bb365']],tropical:[['#2f7a48','#57ab6d'],['#3f8a55','#7bc96f'],['#2f6b42','#57ab6d'],['#4f9a4a','#8cc873'],['#3f8a55','#7bc96f'],['#e0544a','#f08bd0']]}
+const LEAF=[['.bb..','bkbb.','.bkbb','..bb.'],['..bb.','.bkbb','bkbb.','.bb..'],['.bbb.','bkkbb','.bbb.']]
+function leafFall(then,style=deco.jardin){if(calm.matches||pouring){then?.();return}const c=el('canvas'),k=Math.max(4,Math.round(innerWidth/300)),W=c.width=Math.ceil(innerWidth/k),H=c.height=Math.ceil(innerHeight/k),g=c.getContext('2d'),t0=performance.now(),IN=800,STAY=220,OUT=850;c.id='pour';document.body.append(c);let done=false
+ const P=LEAVES[style]??LEAVES.clasico,leaf=(q,x,y,i,v)=>{const[b,l]=P[i%P.length];LEAF[v%3].forEach((r,j)=>[...r].forEach((ch,n)=>{if(ch!=='.')box(q,ch==='k'?l:b,x+n,y+j,1,1)}))}
+ // The heap, drawn once: then each frame only copies the part already covered.
+ const heap=board(W,H),h=heap.getContext('2d');box(h,mix(P[0][0],'#1a1020',.35),0,0,W,H);for(let i=0;i<W*H/9;i++)leaf(h,Math.floor(luck(i,1)*(W+4))-4,Math.floor(luck(1,i)*(H+3))-3,i,i)
+ const edge=(y,f,t)=>Math.round(-24+f*(W+48)+Math.sin(y/9+t/150)*6+Math.sin(y/4)*2),ease=x=>x<.5?2*x*x:1-(2-2*x)**2/2
+ const end=()=>{cancelAnimationFrame(pouring);pouring=0;c.remove();if(!done){done=true;then?.()}}
+ const step=now=>{const t=now-t0;if(t>=IN&&!done){done=true;then?.()}if(t>IN+STAY+OUT)return end();g.clearRect(0,0,W,H)
+  const coming=t<IN,f=coming?1-ease(t/IN):t<IN+STAY?1:1-ease(Math.min(1,(t-IN-STAY)/OUT))
+  for(let y=0;y<H;y+=2){const x=edge(y,f,t),[a,w]=coming?[Math.max(0,x),W-Math.max(0,x)]:[0,Math.min(W,x)];if(w>0)g.drawImage(heap,a,y,w,2,a,y,w,2)}
+  if(t<IN||t>IN+STAY)for(let i=0;i<Math.ceil(H/2);i++){const y=Math.floor(luck(i,3)*H),x=edge(y,f,t)-(coming?4+luck(3,i)*34:-4-luck(3,i)*34)+Math.sin(t/90+i)*3;leaf(g,Math.round(x),Math.round(y+Math.sin(t/120+i*2)*3),i,Math.floor(t/70+i))}
+  pouring=requestAnimationFrame(step)};pouring=requestAnimationFrame(step);setTimeout(()=>{if(c.isConnected)end()},4000)}
 function leaveGarden(){if(!garden.on)return;garden.on=false;garden.floor=null;$('office').classList.remove('garden')}
 // The pets: all those not locked, each with its own pace. Patted, one follows the person for a while.
 function herd(f){const want=Object.keys(PETS).filter(v=>!lockOf('mascota',v));if(garden.pets?.map(p=>p.v).join()===want.join())return
