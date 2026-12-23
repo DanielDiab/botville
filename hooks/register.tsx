@@ -8,6 +8,9 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { Agent, Snapshot } from '../types'
 
 const PANE = 'agentes'
+// The language of the panel, as the person set it in the mod's options.
+let isEnglish = false
+const L = (es: string, en: string) => (isEnglish ? en : es)
 const EMPTY: Snapshot = { agents: [], repos: [], at: 0, stopped: null }
 const snapshot = atom({ plugin: 'agentes', key: 'snapshot' } as const, EMPTY, { shape: 'snapshot-2' })
 const open = atom({ plugin: 'agentes', key: 'open' } as const, [], { shape: 'open-1' })
@@ -19,13 +22,13 @@ const FACES = { lead: ' ⚑ ', code: '</>', design: ' ✎ ', spec: ' ¶ ', serve
 const group = (agent: Agent) =>
   agent.status === 'waiting' ? 'needs' : agent.status === 'idle' ? 'idle' : 'running'
 const GROUPS = [
-  ['needs', 'Te necesitan'],
-  ['running', 'En marcha'],
-  ['idle', 'Libres'],
+  ['needs', 'Te necesitan', 'Need you'],
+  ['running', 'En marcha', 'Working'],
+  ['idle', 'Libres', 'Free'],
 ] as const
 
 const short = (n: number) =>
-  n >= 1e6 ? `${(n / 1e6).toFixed(1).replace('.', ',')} M` : n >= 1000 ? `${Math.round(n / 1000)}k` : `${n}`
+  n >= 1e6 ? `${(n / 1e6).toFixed(1).replace('.', L(',', '.'))} M` : n >= 1000 ? `${Math.round(n / 1000)}k` : `${n}`
 
 const age = (seconds: number) => {
   const s = Math.max(0, Math.round(seconds))
@@ -37,8 +40,8 @@ const age = (seconds: number) => {
 
 const context = (agent: Agent) =>
   agent.window > 0
-    ? `${Math.round((agent.ctx / agent.window) * 100)} % de ${agent.isEstimate ? '≈' : ''}${short(agent.window)}`
-    : `${short(agent.ctx)}, límite desconocido`
+    ? `${Math.round((agent.ctx / agent.window) * 100)} % ${L('de', 'of')} ${agent.isEstimate ? '≈' : ''}${short(agent.window)}`
+    : `${short(agent.ctx)}, ${L('límite desconocido', 'unknown limit')}`
 
 const isFinished = (agent: Agent) => agent.mark !== null && agent.mark.done === agent.mark.total
 
@@ -54,15 +57,15 @@ function announce($: EngineInterface, agents: readonly Agent[]) {
     const is = group(agent)
     before.set(agent.id, is)
     if (agent.isSelf || was === undefined || was === is) continue
-    if (is === 'needs') $.ui.toast(`${agent.name} te necesita`, { timeoutMs: 8000 })
-    if (is === 'idle') $.ui.toast(`${agent.name} terminó: ${agent.task?.title ?? 'su turno'}`)
+    if (is === 'needs') $.ui.toast(`${agent.name} ${L('te necesita', 'needs you')}`, { timeoutMs: 8000 })
+    if (is === 'idle') $.ui.toast(`${agent.name} ${L('terminó', 'finished')}: ${agent.task?.title ?? L('su turno', 'its turn')}`)
   }
 }
 
 async function follow($: EngineInterface) {
   if (isRunning) return
   isRunning = true
-  let reason = 'El lector de sesiones se detuvo.'
+  let reason = L('El lector de sesiones se detuvo.', 'The session reader stopped.')
   try {
     const { context } = await $.session.usage({ breakdown: 'summary' })
     // The model's whole window: `collect.py` uses it only when settings.json sets no smaller one.
@@ -111,30 +114,31 @@ async function report($: EngineInterface) {
   const surfaces = await $.session.surfaces()
   const rows = now.agents.map(agent => {
     const is = group(agent)
-    const doing = is === 'running' ? (agent.act?.text ?? 'pensando') : is === 'needs' ? 'espera tu respuesta' : 'libre'
+    const doing = is === 'running' ? (agent.act?.text ?? L('pensando', 'thinking')) : is === 'needs' ? L('espera tu respuesta', 'waiting for your answer') : L('libre', 'free')
     const progress =
       agent.mark === null
-        ? 'avance sin declarar'
+        ? L('avance sin declarar', 'no progress declared')
         : `${agent.mark.done}/${agent.mark.total} (${Math.round((agent.mark.done / agent.mark.total) * 100)} %) ${agent.mark.step}`
     const share = context(agent)
-    return `- **${agent.name}** · ${doing} · ${age(now.at - agent.since)}\n  ${agent.task?.title ?? 'Sin encargo reciente'} · ${progress} · contexto ${share} (${short(agent.ctx)})`
+    return `- **${agent.name}** · ${doing} · ${age(now.at - agent.since)}\n  ${agent.task?.title ?? L('Sin encargo reciente', 'No recent task')} · ${progress} · ${L('contexto', 'context')} ${share} (${short(agent.ctx)})`
   })
-  const where = pane?.isPlaced === true ? 'El panel está dibujado' : 'El panel no tiene dónde dibujarse'
+  const where = pane?.isPlaced === true ? L('El panel está dibujado', 'The panel is on screen') : L('El panel no tiene dónde dibujarse', 'The panel has nowhere to be drawn')
 
-  return `${now.stopped ?? ''}${rows.join('\n')}\n\n${where} (pantallas conectadas: ${surfaces.join(', ') || 'ninguna'}). Como página: http://localhost:4777`
+  return `${now.stopped ?? ''}${rows.join('\n')}\n\n${where} (${L('pantallas conectadas', 'connected screens')}: ${surfaces.join(', ') || L('ninguna', 'none')}). ${L('Como página', 'As a page')}: http://localhost:4777`
 }
 
 export const register: Register = (on, options) => {
   lead = String(options.coordinador ?? '')
+  isEnglish = /^en/i.test(String(options.idioma ?? '').trim())
 
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'agentes',
-      description: 'Abre o cierra el panel con lo que hace cada agente',
+      description: L('Abre o cierra el panel con lo que hace cada agente', 'Opens or closes the panel with what each agent is doing'),
     })
     await $.tool.register({
       name: 'estado',
-      description: 'Lo que hace cada sesión local de Claude Code ahora: su tarea, su avance y su contexto',
+      description: L('Lo que hace cada sesión local de Claude Code ahora: su tarea, su avance y su contexto', 'What each local Claude Code session is doing now: its task, its progress and its context'),
       inputSchema: { type: 'object', properties: {} },
     })
     // Installed, the mod loads in every session: only the one that asks for the pane reads the rest.
@@ -148,10 +152,10 @@ export const register: Register = (on, options) => {
     // An open pane that waits undrawn is not one the person sees: that one is opened, not closed.
     if ((await $.ui.panes()).some(pane => pane.id === PANE && pane.isPlaced)) {
       await $.ui.close({ id: PANE })
-      return { text: 'Panel cerrado. Escribe /agentes para volver a abrirlo.', isTextDisplayOnly: true }
+      return { text: L('Panel cerrado. Escribe /agentes para volver a abrirlo.', 'Panel closed. Type /agentes to open it again.'), isTextDisplayOnly: true }
     }
     const ready = start($)
-    await $.ui.open({ id: PANE, title: 'Agentes' })
+    await $.ui.open({ id: PANE, title: L('Agentes', 'Agents') })
     await ready
 
     return { text: await report($), isTextDisplayOnly: true }
@@ -207,21 +211,21 @@ export const register: Register = (on, options) => {
                   {agent.name}
                 </Text>
                 <Text dimColor>
-                  {agent.isSelf ? ' · esta sesión' : ''} {isOpen ? '▾' : '▸'}
+                  {agent.isSelf ? L(' · esta sesión', ' · this session') : ''} {isOpen ? '▾' : '▸'}
                 </Text>
               </Button>
               <Text color={tint}>{mark}</Text>
             </Box>
             <Text wrap={isOpen ? 'wrap' : 'truncate-end'}>
-              {agent.task?.title ?? 'Sin encargo reciente'}
+              {agent.task?.title ?? L('Sin encargo reciente', 'No recent task')}
             </Text>
             <Text wrap="truncate-end" dimColor>
               {is === 'running'
-                ? `${agent.act === null || agent.act.at < (agent.task?.at ?? 0) ? 'Pensando' : agent.act.text} · ${age(now.at - agent.since)}`
+                ? `${agent.act === null || agent.act.at < (agent.task?.at ?? 0) ? L('Pensando', 'Thinking') : agent.act.text} · ${age(now.at - agent.since)}`
                 : is === 'needs'
-                  ? `Espera tu respuesta desde hace ${age(now.at - agent.since)}`
-                  : `Libre desde hace ${age(now.at - agent.since)}`}
-              {agent.subagents > 0 ? ` · ${agent.subagents} subagentes` : ''}
+                  ? `${L('Espera tu respuesta desde hace', 'Waiting for your answer for')} ${age(now.at - agent.since)}`
+                  : `${L('Libre desde hace', 'Free for')} ${age(now.at - agent.since)}`}
+              {agent.subagents > 0 ? ` · ${agent.subagents} ${L('subagentes', 'subagents')}` : ''}
             </Text>
             {agent.mark !== null && (
               <Box flexDirection="column">
@@ -238,7 +242,7 @@ export const register: Register = (on, options) => {
               <Text color={heat}>{context(agent)}</Text>
               <Text dimColor>
                 {' '}
-                ({short(agent.ctx)}) · tarea {short(agent.tokens)} tok
+                ({short(agent.ctx)}) · {L('tarea', 'task')} {short(agent.tokens)} tok
               </Text>
             </Text>
             {isOpen && (
@@ -246,16 +250,16 @@ export const register: Register = (on, options) => {
                 <Text dimColor>
                   {agent.task === null
                     ? ''
-                    : `Encargo de ${agent.task.by}, hace ${age(now.at - agent.task.at)}`}
+                    : `${L('Encargo de', 'Task from')} ${agent.task.by === 'Tú' ? L('Tú', 'you') : agent.task.by}${L(', hace', ' ·')} ${age(now.at - agent.task.at)}`}
                 </Text>
                 {agent.said !== null && <Text>«{agent.said}»</Text>}
                 {agent.fileCount > 0 && (
                   <Text>
-                    <Text dimColor>Editó {agent.fileCount}: </Text>
+                    <Text dimColor>{L('Editó', 'Edited')} {agent.fileCount}: </Text>
                     {agent.files.join(', ')}
                   </Text>
                 )}
-                {agent.mark === null && <Text dimColor>No ha declarado su avance.</Text>}
+                {agent.mark === null && <Text dimColor>{L('No ha declarado su avance.', 'It has not declared its progress.')}</Text>}
                 <Text dimColor>{agent.model}</Text>
               </Box>
             )}
@@ -271,18 +275,19 @@ export const register: Register = (on, options) => {
             <Text dimColor>{repo.name} </Text>
             <Text bold>{repo.branch}</Text>
             <Text color={repo.changes > 0 ? 'warning' : 'success'}>
-              {repo.changes > 0 ? ` · ${repo.changes} sin commit` : ' · limpio'}
+              {repo.changes > 0 ? ` · ${repo.changes} ${L('sin commit', 'uncommitted')}` : L(' · limpio', ' · clean')}
             </Text>
           </Text>
         ))}
         {now.stopped !== null && (
           <Box flexDirection="column" marginTop={1}>
             <Text color="error">{now.stopped}</Text>
-            <Button key="retry" label="Volver a leer" onPress={() => void follow($)} />
+            <Button key="retry" label={L('Volver a leer', 'Read again')} onPress={() => void follow($)} />
           </Box>
         )}
-        {now.agents.length === 0 && now.stopped === null && <Text dimColor>Leyendo las sesiones…</Text>}
-        {GROUPS.map(([id, title]) => {
+        {now.agents.length === 0 && now.stopped === null && <Text dimColor>{L('Leyendo las sesiones…', 'Reading the sessions…')}</Text>}
+        {GROUPS.map(([id, es, en]) => {
+          const title = L(es, en)
           const members = now.agents
             .filter(agent => group(agent) === id)
             .sort((a, b) => Number(b.isSelf) - Number(a.isSelf) || b.since - a.since)

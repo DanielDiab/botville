@@ -148,6 +148,8 @@ dialog{overflow:visible;padding:0}.hero{margin:0}.hero,#card .tabs,#panel .tabs{
 .cup{display:flex;align-items:center;gap:14px}.cup .mug{width:72px;height:80px}.cup b{font-size:16px}.alarm>div:nth-child(2){flex:1;min-width:0}.alarm .why{display:flex;align-items:center;gap:7px;font-size:12.5px;margin-top:2px}.alarm .why b{font-weight:500}.alarm .why .px{width:18px;height:18px}.who3{display:block;font-size:15px;color:var(--gold);overflow-wrap:anywhere}.faces{display:flex;flex:none}.faces svg{width:46px!important;height:39px}.faces svg+svg{margin-left:-14px}
 .maps{grid-template-columns:1fr 1fr!important}.mapimg{width:100%!important;height:auto;image-rendering:pixelated}.maps .tile{padding:5px 5px 8px;font-size:13px;align-content:start}
 #firma{position:absolute;right:16px;bottom:14px;font:12px ui-monospace,Menlo,monospace;color:#f6ead6;opacity:.6;text-decoration:none;text-shadow:0 1px 0 #000,0 0 6px #000}#firma:hover,#firma:focus-visible{opacity:1;color:var(--gold);text-decoration:underline}.near #firma{display:none}@media(max-width:1240px){#firma{display:none}}
+#dock .txt .warn{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hud .lang{display:block!important;font:700 15px/27px ui-monospace,Menlo,monospace;color:#f6ead6;text-shadow:0 2px 0 #0009}
 </style>
 </head>
 <body><div id="shell">
@@ -156,6 +158,14 @@ dialog{overflow:visible;padding:0}.hero{margin:0}.hero,#card .tabs,#panel .tabs{
 <div id="office"><div id="scene"><canvas id="canvas" role="img" aria-label="Oficina con los agentes"></canvas><div id="tags"></div><div id="me" hidden></div></div><div id="hud"></div><a id="firma" href="https://danieldiab.github.io/" target="_blank" rel="noopener">Hecho por Daniel Diab</a><div id="hint">WASD caminar   E hablar   Enter escribir</div><div id="dock" role="region" aria-label="Barra de mando"></div><div id="panel" role="region" aria-label="Centro de mando" hidden></div><div id="card" role="dialog" aria-label="Ficha del agente" hidden></div></div>
 </div><button class="btn" id="down" type="button" hidden>Ir a lo último ↓</button><dialog id="dialog"></dialog><div id="toast" role="status" hidden></div>
 <script nonce="__NONCE__">
+// Spanish or English: the browser's, or the one chosen. Who already used it in Spanish keeps it.
+const LANG=(()=>{try{let l=localStorage.getItem('idioma');if(!l){l=localStorage.length||/^es/i.test(navigator.language)?'es':'en';localStorage.setItem('idioma',l)}return l}catch{return/^es/i.test(navigator.language)?'es':'en'}})(),EN=LANG==='en',L=(es,en)=>EN?en:es
+const swapLang=()=>{try{localStorage.setItem('idioma',EN?'es':'en')}catch{}location.reload()}
+document.documentElement.lang=LANG
+if(EN){const put=(q,t,at)=>{const n=document.querySelector(q);at?n.setAttribute(at,t):n.textContent=t};put('aside h1','Agents');put('aside','Agents','aria-label');put('#live','Reading…');put('#hire','＋ New agent');put('section','Conversation','aria-label');put('#older','Load earlier');put('#canvas','Office with the agents','aria-label');put('#firma','Made by Daniel Diab');put('#hint','WASD walk   E talk   Enter write');put('#dock','Command bar','aria-label');put('#panel','Command centre','aria-label');put('#card','Agent sheet','aria-label');put('#down','Go to latest ↓')}
+// What the reader itself words, in Spanish.
+const fromReader=t=>!EN||!t?t:t.replace(/^(Lee|Edita|Escribe) (\S+)$/,(_,v,f)=>({Lee:'Reads',Edita:'Edits',Escribe:'Writes'})[v]+' '+f).replace(/^Mensaje a (.+?): /,'Message to $1: ').replace(/^Lanza un subagente: /,'Starts a subagent: ').replace(/^Contexto compactado: el agente sigue con un resumen$/,'Context compacted: the agent goes on with a summary').replace(/^Aviso de una tarea en segundo plano$/,'Notice from a background task').replace(/^Otra sesión$/,'Another session')
+const MOOD_EN={'Clásica':'Classic','Café de playa':'Beach café','Refugio nevado':'Snowy cabin','Lluvia en el bosque':'Forest rain','Órbita':'Orbit','Cumpleaños':'Birthday'}
 const HUES=['#d97757','#4e9bdc','#c78a2c','#4fae7b','#a582dd','#d6709b','#5aa9a5']
 // 18×12 cells: the same robot, holding what its role works with.
 const BODY=['...kkkkk...','..bbbbbbb..','..bebbbeb..','bbbebbbebbb','b.bbbbbbb.b','..bbbbbbb..','...b...b...','...b...b...']
@@ -172,7 +182,7 @@ const $=id=>document.getElementById(id)
 const el=(tag,cls,...kids)=>{const n=document.createElement(tag);if(cls)n.className=cls;n.append(...kids.filter(k=>k!=null&&k!==''));return n}
 const now=()=>Date.now()/1000
 const age=t=>{const s=Math.max(0,Math.round(now()-t));return s<60?s+' s':s<3600?Math.floor(s/60)+' min':s<86400?Math.floor(s/3600)+' h '+Math.floor(s%3600/60)+' min':Math.floor(s/86400)+' d'}
-const short=n=>n>=1e6?(n/1e6).toFixed(1).replace('.',',').replace(',0','')+'M':n>=1000?Math.round(n/1000)+'k':String(n)
+const short=n=>n>=1e6?(n/1e6).toFixed(1).replace('.0','').replace('.',EN?'.':',')+'M':n>=1000?Math.round(n/1000)+'k':String(n)
 const group=a=>a.status==='waiting'?'needs':a.status==='idle'?'idle':'running'
 let data=null,sel=null,edges=null,busy=false,turn=0,calls=new Map()
 
@@ -199,16 +209,16 @@ const showIf=(u,n,f)=>{u.push(a=>{const off=!f(a);if(n.hidden!==off)n.hidden=off
 function clock(u,f){const n=el('span'),x=new Text('');n.append(x);u.push(a=>{const at=f(a);n.dataset.t=at;const s=age(at);if(x.data!==s)x.data=s});return n}
 const share=a=>a.window?a.ctx/a.window:0
 function context(u){const n=el('span','mut',showIf(u,look(u,el('b','',say(u,a=>Math.round(share(a)*100)+' %')),a=>share(a)>=.8?'bad':share(a)>=.6?'warn':'ok'),a=>a.window),
-  say(u,a=>a.window?` de ${a.isEstimate?'≈':''}${short(a.window)} · ${short(a.ctx)} usados`:`${short(a.ctx)} usados, límite desconocido`))
- u.push(a=>{n.title=!a.window?'':a.isEstimate?'Límite estimado con el tamaño al que este modelo se compactó antes':'Tamaño al que se compacta esta conversación'});return n}
-const state=u=>el('span','state',say(u,a=>{const g=group(a);return g==='needs'?'Te necesita · ':g==='running'?'● ':a.mark&&a.mark.done===a.mark.total?'✓ ':'Libre · '}),clock(u,a=>a.since))
-const doing=a=>(a.act&&a.act.at>=(a.task?.at??0)?a.act.text:'Pensando')+(a.subagents?` · ${a.subagents} subagentes`:'')
+  say(u,a=>a.window?L(` de ${a.isEstimate?'≈':''}${short(a.window)} · ${short(a.ctx)} usados`,` of ${a.isEstimate?'≈':''}${short(a.window)} · ${short(a.ctx)} used`):L(`${short(a.ctx)} usados, límite desconocido`,`${short(a.ctx)} used, unknown limit`)))
+ u.push(a=>{n.title=!a.window?'':a.isEstimate?L('Límite estimado con el tamaño al que este modelo se compactó antes','Limit estimated from the size at which this model compacted before'):L('Tamaño al que se compacta esta conversación','Size at which this conversation compacts')});return n}
+const state=u=>el('span','state',say(u,a=>{const g=group(a);return g==='needs'?L('Te necesita · ','Needs you · '):g==='running'?'● ':a.mark&&a.mark.done===a.mark.total?'✓ ':L('Libre · ','Free · ')}),clock(u,a=>a.since))
+const doing=a=>(a.act&&a.act.at>=(a.task?.at??0)?a.act.text:L('Pensando','Thinking'))+(a.subagents?` · ${a.subagents} subagentes`:'')
 function progress(u,c){const fill=el('i');fill.style.background=c;const part=a=>a.mark?a.mark.done/a.mark.total:0
  u.push(a=>{const s=Math.min(100,Math.max(0,part(a)*100))+'%';if(fill.style.width!==s)fill.style.width=s})
  return[el('div','row',el('span','cut',say(u,a=>a.mark?`${a.mark.done}/${a.mark.total}`+(a.mark.step?' · '+a.mark.step:''):'')),el('b','',say(u,a=>Math.round(part(a)*100)+' %'))),el('div','bar',fill)].map(n=>showIf(u,n,a=>a.mark))}
 function card(first){const c=hue(first),u=[],b=el('button','',robot(first,first.id),el('div','',
-  el('div','top',el('span','name cut',say(u,a=>a.name+(a.isSelf?' · tu sesión':''))),state(u)),
-  el('span','task cut',say(u,a=>a.task?.title??'Sin encargo reciente')),
+  el('div','top',el('span','name cut',say(u,a=>a.name+(a.isSelf?L(' · tu sesión',' · your session'):''))),state(u)),
+  el('span','task cut',say(u,a=>a.task?.title??L('Sin encargo reciente','No recent task'))),
   showIf(u,el('span','mut small cut',say(u,doing)),a=>group(a)==='running'),...progress(u,c),el('div','row',context(u))))
  look(u,b,a=>'agent '+group(a));b.type='button';b.dataset.id=first.id;b.style.setProperty('--c',c);b.onclick=()=>office.on?pick(first.id):choose(first.id)
  return{node:b,update:a=>u.forEach(f=>f(a))}}
@@ -222,24 +232,24 @@ function place(box,nodes){const keep=new Set(nodes);for(const n of[...box.childr
  nodes.forEach((n,i)=>{if(box.children[i]!==n)box.insertBefore(n,box.children[i]??null)})}
 function drawList(){const focus=document.activeElement?.dataset?.id
  if(lines.size>200)lines.clear()
- const out=data.repos.map(r=>line(JSON.stringify(r),()=>el('div','repo',el('span','',el('span','mut',r.name+' '),el('b','',r.branch)),el('span',r.changes?'warn':'ok',r.changes?r.changes+' sin commit':'limpio'))))
- for(const[g,title]of[['needs','Te necesitan'],['running','En marcha'],['idle','Libres']]){const of=data.agents.filter(a=>group(a)===g).sort((a,b)=>b.since-a.since);if(of.length)out.push(line(title+of.length,()=>el('h2','',`${title} · ${of.length}`)),...of.map(kept))}
+ const out=data.repos.map(r=>line(JSON.stringify(r),()=>el('div','repo',el('span','',el('span','mut',r.name+' '),el('b','',r.branch)),el('span',r.changes?'warn':'ok',r.changes?r.changes+L(' sin commit',' uncommitted'):'limpio'))))
+ for(const[g,title]of[['needs',L('Te necesitan','Need you')],['running',L('En marcha','Working')],['idle',L('Libres','Free')]]){const of=data.agents.filter(a=>group(a)===g).sort((a,b)=>b.since-a.since);if(of.length)out.push(line(title+of.length,()=>el('h2','',`${title} · ${of.length}`)),...of.map(kept))}
  place($('list'),out);if(focus&&document.activeElement?.dataset?.id!==focus)document.querySelector(`[data-id="${CSS.escape(focus)}"]`)?.focus()
- const n=data.agents.filter(a=>group(a)==='needs').length;document.title=(n?`(${n}) `:'')+'Agentes'}
+ const n=data.agents.filter(a=>group(a)==='needs').length;document.title=(n?`(${n}) `:'')+L('Agentes','Agents')}
 // Brings the session's own terminal or window to the front: the person writes there, as themselves.
-function jump(u,id){const b=showIf(u,el('button','btn go','Ir a la sesión'),a=>a.place);b.type='button';b.title='Trae al frente su terminal o su ventana de VS Code'
- b.onclick=async()=>{b.disabled=true;b.textContent='Abriendo…';let said='Ir a la sesión';try{const r=await fetch('/focus?'+new URLSearchParams({id}),{method:'POST',headers:{'X-Agentes':'1'}});if(!r.ok)throw 0}catch{said='No se pudo abrir'}
-  b.textContent=said;b.disabled=false;setTimeout(()=>{b.textContent='Ir a la sesión'},3000)};return b}
+function jump(u,id){const b=showIf(u,el('button','btn go',L('Ir a la sesión','Go to session')),a=>a.place);b.type='button';b.title=L('Trae al frente su terminal o su ventana de VS Code','Brings its terminal or VS Code window to the front')
+ b.onclick=async()=>{b.disabled=true;b.textContent=L('Abriendo…','Opening…');let said=L('Ir a la sesión','Go to session');try{const r=await fetch('/focus?'+new URLSearchParams({id}),{method:'POST',headers:{'X-Agentes':'1'}});if(!r.ok)throw 0}catch{said=L('No se pudo abrir','Could not open')}
+  b.textContent=said;b.disabled=false;setTimeout(()=>{b.textContent=L('Ir a la sesión','Go to session')},3000)};return b}
 let head=null
-function drawHead(){const a=data?.agents.find(a=>a.id===sel),h=$('head');if(!a){head=null;return h.replaceChildren(el('span','mut','Elige un agente para ver su conversación.'))}
+function drawHead(){const a=data?.agents.find(a=>a.id===sel),h=$('head');if(!a){head=null;return h.replaceChildren(el('span','mut',L('Elige un agente para ver su conversación.','Pick an agent to see its conversation.')))}
  const key=a.id+hue(a)+a.role+worn(a);if(head?.key!==key){head={key,...heading(a)};h.style.setProperty('--c',hue(a));h.replaceChildren(...head.nodes)}
  head.update(a)}
-function heading(first){const u=[],back=el('button','btn','←');back.id='back';back.type='button';back.setAttribute('aria-label','Volver a la lista');back.onclick=()=>$('shell').classList.remove('chatting')
- const mid=el('div','mid',el('div','top',el('span','name',say(u,a=>a.name))),el('span','task cut',say(u,a=>a.task?.title??'Sin encargo reciente')),showIf(u,el('span','mut small',say(u,a=>a.task?`Encargo de ${a.task.by}, hace `:''),clock(u,a=>a.task?.at??0)),a=>a.task))
- const files=showIf(u,el('div','mut',say(u,a=>`${a.fileCount} archivos editados`)),a=>a.fileCount);u.push(a=>{files.title=a.files.join('\n')})
- const side=look(u,el('div','',state(u),el('div','',context(u)),el('div','mut',say(u,a=>`tarea ${short(a.tokens)} tokens · ${a.model}`)),files),a=>'side '+group(a))
- const go=showIf(u,el('button','btn go','Escribirle en Claude'),a=>a.canOpen&&!a.isSelf);go.type='button';go.title='Abre la conversación real en la app de Claude: ahí escribes tú'
- go.onclick=async()=>{go.disabled=true;try{const r=await fetch('/open?'+new URLSearchParams({id:first.id}),{method:'POST',headers:{'X-Agentes':'1'}});if(!r.ok)throw 0;go.textContent='Abierta en Claude'}catch{go.textContent='No se pudo abrir'}setTimeout(()=>{go.disabled=false;go.textContent='Escribirle en Claude'},3000)}
+function heading(first){const u=[],back=el('button','btn','←');back.id='back';back.type='button';back.setAttribute('aria-label',L('Volver a la lista','Back to the list'));back.onclick=()=>$('shell').classList.remove('chatting')
+ const mid=el('div','mid',el('div','top',el('span','name',say(u,a=>a.name))),el('span','task cut',say(u,a=>a.task?.title??L('Sin encargo reciente','No recent task'))),showIf(u,el('span','mut small',say(u,a=>a.task?L(`Encargo de ${a.task.by}, hace `,`Task from ${a.task.by} · `):''),clock(u,a=>a.task?.at??0)),a=>a.task))
+ const files=showIf(u,el('div','mut',say(u,a=>L(a.fileCount===1?'1 archivo editado':`${a.fileCount} archivos editados`,a.fileCount===1?'1 file edited':`${a.fileCount} files edited`))),a=>a.fileCount);u.push(a=>{files.title=a.files.join('\n')})
+ const side=look(u,el('div','',state(u),el('div','',context(u)),el('div','mut',say(u,a=>L(`tarea ${short(a.tokens)} tokens · ${a.model}`,`task ${short(a.tokens)} tokens · ${a.model}`))),files),a=>'side '+group(a))
+ const go=showIf(u,el('button','btn go',L('Escribirle en Claude','Write to it in Claude')),a=>a.canOpen&&!a.isSelf);go.type='button';go.title=L('Abre la conversación real en la app de Claude: ahí escribes tú','Opens the real conversation in the Claude app, where you write')
+ go.onclick=async()=>{go.disabled=true;try{const r=await fetch('/open?'+new URLSearchParams({id:first.id}),{method:'POST',headers:{'X-Agentes':'1'}});if(!r.ok)throw 0;go.textContent=L('Abierta en Claude','Opened in Claude')}catch{go.textContent=L('No se pudo abrir','Could not open')}setTimeout(()=>{go.disabled=false;go.textContent=L('Escribirle en Claude','Write to it in Claude')},3000)}
  return{nodes:[back,robot(first,'head'),mid,jump(u,first.id),go,side],update:a=>u.forEach(f=>f(a))}}
 
 // A small Markdown: everything enters as text nodes, never as HTML.
@@ -266,17 +276,17 @@ function markdown(text){const box=el('div','box'),L=text.replace(/\r/g,'').split
   const p=el('p');body.forEach((b,n)=>{if(n)p.append(el('br'));p.append(...inline(b))});box.append(p)}
  return box}
 const hour=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleString('es',{...(d.toDateString()===new Date().toDateString()?{}:{day:'numeric',month:'short'}),hour:'2-digit',minute:'2-digit'})}
-function result(x){const n=calls.get(x.id);if(!n||!x.text)return;n.append(el('div',x.bad?'bad small':'mut small',x.bad?'Error':'Resultado'),el('pre','',x.text));if(x.bad)n.classList.add('failed')}
-function recount(g){const n=g.querySelectorAll('.tool').length,bad=g.querySelectorAll('.failed').length;g.firstChild.replaceChildren(`${n} ${n===1?'acción':'acciones'} · ${g.lastChild.firstChild.textContent}`,bad?el('span','bad',` · ${bad} con error`):'')}
+function result(x){const n=calls.get(x.id);if(!n||!x.text)return;n.append(el('div',x.bad?'bad small':'mut small',x.bad?'Error':L('Resultado','Result')),el('pre','',x.text));if(x.bad)n.classList.add('failed')}
+function recount(g){const n=g.querySelectorAll('.tool').length,bad=g.querySelectorAll('.failed').length;g.firstChild.replaceChildren(L(`${n} ${n===1?'acción':'acciones'} · ${g.lastChild.firstChild.textContent}`,`${n} ${n===1?'action':'actions'} · ${g.lastChild.firstChild.textContent}`),bad?el('span','bad',L(` · ${bad} con error`,` · ${bad} failed`)):'')}
 function build(list,into){for(const x of list){const was=into.lastElementChild
   one(x,into);const n=into.lastElementChild;if(n&&n!==was)n.at=x.at}}
 function one(x,into){
   if(x.k==='result'){result(x);const g=calls.get(x.id)?.parentNode;if(g?.classList?.contains('tools'))recount(g);return}
   if(x.k==='tool'){let g=into.lastElementChild;if(!g?.classList.contains('tools')){g=el('details','tools',el('summary'));into.append(g)}
    const t=el('details','tool',el('summary','',x.name),el('pre','',x.text));calls.set(x.id,t);g.append(t);recount(g);return}
-  if(x.k==='note'){into.append(x.more?el('details','note',el('summary','',x.text+' · '+hour(x.t)),el('pre','',x.more)):el('div','note',x.text+' · '+hour(x.t)));return}
-  const box=markdown(x.text),a=data.agents.find(a=>a.id===sel),m=el('div','msg by-'+x.k,el('div','who',(x.k==='human'?'Tú':x.k==='peer'?x.who:a?.name??'')+' · '+hour(x.t)),box)
-  if(x.k==='peer'&&x.text.length>900){box.classList.add('fold');const b=el('button','btn','Ver entero');b.type='button';b.onclick=()=>{b.textContent=box.classList.toggle('fold')?'Ver entero':'Ver menos'};m.append(b)}
+  if(x.k==='note'){x.text=fromReader(x.text);into.append(x.more?el('details','note',el('summary','',x.text+' · '+hour(x.t)),el('pre','',x.more)):el('div','note',x.text+' · '+hour(x.t)));return}
+  const box=markdown(x.text),a=data.agents.find(a=>a.id===sel),m=el('div','msg by-'+x.k,el('div','who',(x.k==='human'?L('Tú','You'):x.k==='peer'?fromReader(x.who):a?.name??'')+' · '+hour(x.t)),box)
+  if(x.k==='peer'&&x.text.length>900){box.classList.add('fold');const b=el('button','btn',L('Ver entero','Show all'));b.type='button';b.onclick=()=>{b.textContent=box.classList.toggle('fold')?L('Ver entero','Show all'):L('Ver menos','Show less')};m.append(b)}
   into.append(m)}
 // A conversation left open for hours keeps its last messages alone; the rest come back with «Cargar anteriores».
 const KEEP=150
@@ -289,13 +299,13 @@ function trim(){const all=$('items').children;let cut=all.length-KEEP;if(cut<50)
 const log=$('log'),atEnd=()=>log.scrollHeight-log.scrollTop-log.clientHeight<80
 async function ask(q){const r=await fetch('/chat?'+new URLSearchParams({id:sel,...q}));if(!r.ok)throw new Error(r.status);return r.json()}
 async function choose(id){if(office.on)show(false);sel=id;const mine=++turn;$('shell').classList.add('chatting');try{sessionStorage.setItem('agente',id)}catch{}
- calls=new Map();edges=null;$('older').hidden=true;$('items').replaceChildren(el('p','mut','Leyendo la conversación…'));drawList();drawHead()
+ calls=new Map();edges=null;$('older').hidden=true;$('items').replaceChildren(el('p','mut',L('Leyendo la conversación…','Reading the conversation…')));drawList();drawHead()
  try{const c=await ask({});if(mine!==turn)return;edges=c;const f=el('div');build(c.items,f);$('items').replaceChildren(...f.childNodes);$('older').hidden=c.start===0;log.scrollTop=log.scrollHeight
-  if(!c.items.length)$('items').append(el('p','mut','Todavía no hay mensajes.'))}
- catch{if(mine===turn)$('items').replaceChildren(el('p','bad','No se pudo leer esta conversación.'))}}
-$('older').onclick=async()=>{if(busy||!edges)return;busy=true;const mine=turn,b=$('older');b.textContent='Cargando…'
+  if(!c.items.length)$('items').append(el('p','mut',L('Todavía no hay mensajes.','No messages yet.')))}
+ catch{if(mine===turn)$('items').replaceChildren(el('p','bad',L('No se pudo leer esta conversación.','This conversation could not be read.')))}}
+$('older').onclick=async()=>{if(busy||!edges)return;busy=true;const mine=turn,b=$('older');b.textContent=L('Cargando…','Loading…')
  try{const c=await ask({before:edges.start});if(mine===turn){const tall=log.scrollHeight,top=log.scrollTop,f=el('div');build(c.items,f);$('items').prepend(...f.childNodes);edges.start=c.start;b.hidden=c.start===0;log.scrollTop=top+log.scrollHeight-tall}}catch{}
- b.textContent='Cargar anteriores';busy=false}
+ b.textContent=L('Cargar anteriores','Load earlier');busy=false}
 $('down').onclick=()=>{log.scrollTop=log.scrollHeight}
 log.onscroll=()=>{$('down').hidden=!edges||atEnd()}
 async function follow(){if(!edges||data.agents.find(a=>a.id===sel)?.size===edges.end)return;const mine=turn,from=edges.end,c=await ask({after:from});if(mine!==turn||edges?.end!==from)return;if(c.reset)return choose(sel);if(!c.items.length){edges.end=c.end;return}
@@ -331,18 +341,18 @@ const sprites=new Map()
 function sprite(a,legs,shut){const key=hue(a)+HATON+legs+(shut?'z':'')+worn(a);if(sprites.size>300)sprites.clear();if(!sprites.has(key)){const s=board(18,15),g=s.getContext('2d');compose(a,legs,shut).forEach((row,y)=>row.forEach((f,x)=>{if(f)box(g,f,x,y,1,1)}));sprites.set(key,s)}return sprites.get(key)}
 // How the office looks: chosen by the person and kept in this browser. «auto» follows the date.
 const CHOICES={
- mapa:['Mapa',{oficina:'Oficina',cafe:'Cafetería',biblioteca:'Biblioteca',jardin:'Invernadero',nave:'Nave'}],
- vista:['Vista',{ciudad:'Ciudad',playa:'Playa',montana:'Montañas',bosque:'Bosque',espacio:'Espacio'}],
- hora:['Hora',{auto:'La real',amanecer:'Amanecer',dia:'Día',atardecer:'Atardecer',noche:'Noche'}],
- clima:['Clima',{auto:'Automático',despejado:'Despejado',nieve:'Nieve',lluvia:'Lluvia'}],
- pared:['Paredes',{auto:'Las del mapa',crema:'Crema',azul:'Azul',verde:'Verde',rosa:'Rosa',gris:'Gris',ladrillo:'Ladrillo'}],
- piso:['Piso',{auto:'El del mapa',madera:'Madera',clara:'Madera clara',oscura:'Madera oscura',gris:'Tablón gris',baldosa:'Baldosas'}],
- alfombra:['Alfombra',{auto:'Automática',morada:'Morada',azul:'Azul',verde:'Verde',roja:'Roja',naranja:'Naranja',ninguna:'Sin alfombra'}],
- fiesta:['Fiesta',{auto:'Según la fecha',ninguna:'Ninguna',navidad:'Navidad',halloween:'Halloween',cumple:'Cumpleaños'}],
- gorro:['Gorros',{auto:'Según la fiesta',ninguno:'Ninguno',navidad:'Papá Noel',halloween:'Bruja',cumple:'Fiesta',corona:'Corona'}],
- mascota:['Mascota',{ninguna:'Ninguna',gato:'Gato naranja',negro:'Gato negro',perro:'Perro'}]}
+ mapa:[L('Mapa','Map'),{oficina:L('Oficina','Office'),cafe:L('Cafetería','Café'),biblioteca:L('Biblioteca','Library'),jardin:L('Invernadero','Greenhouse'),nave:L('Nave','Spaceship')}],
+ vista:[L('Vista','View'),{ciudad:L('Ciudad','City'),playa:L('Playa','Beach'),montana:L('Montañas','Mountains'),bosque:L('Bosque','Forest'),espacio:L('Espacio','Space')}],
+ hora:[L('Hora','Time'),{auto:L('La real','Real time'),amanecer:L('Amanecer','Sunrise'),dia:L('Día','Day'),atardecer:L('Atardecer','Sunset'),noche:L('Noche','Night')}],
+ clima:[L('Clima','Weather'),{auto:L('Automático','Automatic'),despejado:L('Despejado','Clear'),nieve:L('Nieve','Snow'),lluvia:L('Lluvia','Rain')}],
+ pared:[L('Paredes','Walls'),{auto:L('Las del mapa','From the map'),crema:L('Crema','Cream'),azul:L('Azul','Blue'),verde:L('Verde','Green'),rosa:L('Rosa','Pink'),gris:L('Gris','Grey'),ladrillo:L('Ladrillo','Brick')}],
+ piso:[L('Piso','Floor'),{auto:L('El del mapa','From the map'),madera:L('Madera','Wood'),clara:L('Madera clara','Light wood'),oscura:L('Madera oscura','Dark wood'),gris:L('Tablón gris','Grey planks'),baldosa:L('Baldosas','Tiles')}],
+ alfombra:[L('Alfombra','Rug'),{auto:L('Automática','Automatic'),morada:L('Morada','Purple'),azul:L('Azul','Blue'),verde:L('Verde','Green'),roja:L('Roja','Red'),naranja:L('Naranja','Orange'),ninguna:L('Sin alfombra','No rug')}],
+ fiesta:[L('Fiesta','Party'),{auto:L('Según la fecha','By date'),ninguna:L('Ninguna','None'),navidad:L('Navidad','Christmas'),halloween:'Halloween',cumple:L('Cumpleaños','Birthday')}],
+ gorro:[L('Gorros','Hats'),{auto:L('Según la fiesta','By party'),ninguno:L('Ninguno','None'),navidad:L('Papá Noel','Santa'),halloween:L('Bruja','Witch'),cumple:L('Fiesta','Party'),corona:L('Corona','Crown')}],
+ mascota:[L('Mascota','Pet'),{ninguna:L('Ninguna','None'),gato:L('Gato naranja','Orange cat'),negro:L('Gato negro','Black cat'),perro:L('Perro','Dog')}]}
 const MINE={piel:{clara:'#f2c9a5',trigo:'#dba878',canela:'#b97a4d',oscura:'#7a4a30'},pelo:{negro:'#2b2430',cafe:'#6b4128',rubio:'#e0b45a',rojo:'#b5502f',gris:'#a9a7b0',azul:'#4e79c9'},traje:{azul:'#3f6fb5',rojo:'#c4443c',verde:'#3f8f5f',negro:'#35323d',morado:'#7a55b0',blanco:'#e8e4da'}}
-CHOICES.piel=['Piel',{canela:'Canela',clara:'Clara',trigo:'Trigueña',oscura:'Oscura'}];CHOICES.pelo=['Pelo',{negro:'Negro',cafe:'Café',rubio:'Rubio',rojo:'Rojizo',gris:'Gris',azul:'Azul'}];CHOICES.traje=['Ropa',{azul:'Azul',rojo:'Roja',verde:'Verde',negro:'Negra',morado:'Morada',blanco:'Blanca'}]
+CHOICES.piel=[L('Piel','Skin'),{canela:L('Canela','Tan'),clara:L('Clara','Light'),trigo:L('Trigueña','Olive'),oscura:L('Oscura','Dark')}];CHOICES.pelo=[L('Pelo','Hair'),{negro:L('Negro','Black'),cafe:L('Café','Brown'),rubio:L('Rubio','Blond'),rojo:L('Rojizo','Red'),gris:L('Gris','Grey'),azul:L('Azul','Blue')}];CHOICES.traje=[L('Ropa','Clothes'),{azul:L('Azul','Blue'),rojo:L('Roja','Red'),verde:L('Verde','Green'),negro:L('Negra','Black'),morado:L('Morada','Purple'),blanco:L('Blanca','White')}]
 const PLAIN=Object.fromEntries(Object.entries(CHOICES).map(([k,[,o]])=>[k,Object.keys(o)[0]]))
 const MOODS={'Clásica':{},'Café de playa':{mapa:'cafe',vista:'playa',hora:'atardecer',clima:'despejado',pared:'azul',alfombra:'azul',fiesta:'ninguna',mascota:'perro'},
  'Refugio nevado':{mapa:'biblioteca',vista:'montana',clima:'nieve',alfombra:'roja',fiesta:'ninguna',mascota:'gato'},
@@ -378,10 +388,10 @@ const TOPS={camiseta:{4:'..ccccccc..',5:'..ccccccc..'},rayas:{4:'..ccccccc..',5:
  sueter:{4:'c.cwcwcwc.c',5:'..ccwcwcc..'},bufanda:{4:'..ccccccc..',5:'......cc...',6:'......cc...'},vestido:{4:'..ccccccc..',5:'.ccccccccc.',6:'ccccccccccc'},capa:{back:{4:'.ccccccccc.',5:'ccccccccccc',6:'ccccccccccc',7:'.ccccccccc.'},4:'..c..y..c..'}}
 const FACES={redondas:{2:'..s.sss.s..',3:'..s.s.s.s..'},sol:{2:'..ddddddd..',3:'..ddd.ddd..'},corazon:{2:'..rrr.rrr..',3:'...r...r...'},antifaz:{1:'..ddddddd..',2:'..d.ddd.d..'},parche:{1:'..dddd.....',2:'......ddd..',3:'......ddd..'},bigote:{4:'...oo.oo...'},barba:{4:'..wwwwwww..',5:'...wwwww...'},rubor:{4:'..pp...pp..'}}
 const ITEMS={espada:[['.s.','.s.','.s.','.s.','ooo','.o.'],10,-1],varita:[['.y.','yyy','.y.','.o.','.o.','.o.'],10,-1],taza:[['www.','wrww','www.'],11,2],flor:[['.p.','pyp','.p.','.g.','.g.'],10,0],libro:[['cccc','cwwc','cwwc','cccc'],11,1],globo:[['.cc.','cwcc','cccc','.cc.','.s..','.s..','.s..','s...'],11,-4],pincel:[['.p.','.p.','.s.','.o.','.o.'],10,0]}
-const WARDROBE={sombrero:['Sombrero','hat',{'':'Según la oficina',ninguno:'Ninguno',gorra:'Gorra',vaquero:'Vaquero',chistera:'Chistera',corona:'Corona',halloween:'Bruja',navidad:'Papá Noel',cumple:'Fiesta',chef:'Chef',audifonos:'Audífonos',lazo:'Lazo',brote:'Brotecito',halo:'Aureola'}],
- ropa:['Ropa','top',{'':'Sin ropa',camiseta:'Camiseta',rayas:'Rayas',sueter:'Suéter',overol:'Overol',traje:'Traje',bata:'Bata',vestido:'Vestido',capa:'Capa',bufanda:'Bufanda',astronauta:'Astronauta'}],
- cara:['Cara','face',{'':'Natural',redondas:'Gafas',sol:'De sol',corazon:'Corazones',antifaz:'Antifaz',parche:'Pirata',bigote:'Bigote',barba:'Barba',rubor:'Rubor'}],
- mano:['Mano','item',{'':'Nada',taza:'Café',libro:'Libro',espada:'Espada',varita:'Varita',pincel:'Pincel',flor:'Flor',globo:'Globo'}]}
+const WARDROBE={sombrero:[L('Sombrero','Hat'),'hat',{'':L('Según la oficina','As the office'),ninguno:L('Ninguno','None'),gorra:L('Gorra','Cap'),vaquero:L('Vaquero','Cowboy'),chistera:L('Chistera','Top hat'),corona:L('Corona','Crown'),halloween:L('Bruja','Witch'),navidad:L('Papá Noel','Santa'),cumple:L('Fiesta','Party'),chef:'Chef',audifonos:L('Audífonos','Headphones'),lazo:L('Lazo','Bow'),brote:L('Brotecito','Sprout'),halo:L('Aureola','Halo')}],
+ ropa:[L('Ropa','Clothes'),'top',{'':L('Sin ropa','No clothes'),camiseta:L('Camiseta','T-shirt'),rayas:L('Rayas','Stripes'),sueter:L('Suéter','Sweater'),overol:L('Overol','Overalls'),traje:L('Traje','Suit'),bata:L('Bata','Lab coat'),vestido:L('Vestido','Dress'),capa:L('Capa','Cape'),bufanda:L('Bufanda','Scarf'),astronauta:L('Astronauta','Astronaut')}],
+ cara:[L('Cara','Face'),'face',{'':'Natural',redondas:L('Gafas','Glasses'),sol:L('De sol','Sunglasses'),corazon:L('Corazones','Hearts'),antifaz:L('Antifaz','Mask'),parche:L('Pirata','Pirate'),bigote:L('Bigote','Moustache'),barba:L('Barba','Beard'),rubor:L('Rubor','Blush')}],
+ mano:[L('Mano','Hand'),'item',{'':L('Nada','Nothing'),taza:L('Café','Coffee'),libro:L('Libro','Book'),espada:L('Espada','Sword'),varita:L('Varita','Wand'),pincel:L('Pincel','Brush'),flor:L('Flor','Flower'),globo:L('Globo','Balloon')}]}
 const SKINS=[...HUES,'#e8c14d','#6f7bd9','#8fbf5a','#e06b5a','#9a9aa8','#5b5668'],TINTS=['#d8473f','#e8935a','#f0c544','#4fae7b','#4e9bdc','#6a5acd','#e86fa6','#f4f2ec','#3a3644']
 try{const kept=JSON.parse(localStorage.getItem('ropa')??'{}'),hex=v=>/^#[0-9a-f]{6}$/.test(v)
  for(const[id,l]of Object.entries(kept)){const o={};if(hex(l?.color))o.color=l.color;if(hex(l?.tint))o.tint=l.tint;if(typeof l?.alias==='string')o.alias=l.alias.slice(0,40);for(const[,k,of]of Object.values(WARDROBE))if(l?.[k]&&Object.hasOwn(of,l[k]))o[k]=l[k];if(Object.keys(o).length)looks[id]=o}}catch{}
@@ -528,7 +538,7 @@ function walk(p){let left=works(p.seen)?3:1.5
   if(Math.abs(d)<=left){p[k]=goal;left-=Math.abs(d);p.path.shift();if(!p.path.length)p.wait=60+Math.random()*180}else{p[k]+=Math.sign(d)*left;left=0}}
  if(!p.path.length&&!works(p.seen)&&!calm.matches&&!asleep(p.seen)&&--p.wait<0)go(p,spot())}
 function tag(){const u=[],node=el('button','tag',el('b','',say(u,a=>a.name.replace(/ Agent$/,''))),
-  showIf(u,el('span','',say(u,a=>{if(group(a)==='needs')return'Te necesita';const t=(a.mark?Math.round(a.mark.done/a.mark.total*100)+' % · ':'')+doing(a);return t.length>26?t.slice(0,25)+'…':t})),works))
+  showIf(u,el('span','',say(u,a=>{if(group(a)==='needs')return L('Te necesita','Needs you');const t=(a.mark?Math.round(a.mark.done/a.mark.total*100)+' % · ':'')+doing(a);return t.length>26?t.slice(0,25)+'…':t})),works))
  u.push(a=>{node.dataset.w=doing(a);node.classList.toggle('needs',group(a)==='needs');const c=hue(a);if(node.dataset.c!==c){node.dataset.c=c;node.style.setProperty('--c',c)}});return{node,update:a=>u.forEach(f=>f(a))}}
 // Each name over its robot; who walks past another's rises above it, so that no two cover each other.
 function placeTags(all){const{k,floor}=office,put=[],wide=floor.W*k
@@ -555,9 +565,9 @@ function blocked(x,y){const{W,H,lane,desks,tree}=office.floor;return x<7||x>W-7|
 function walkMe(){const me=office.me??={x:office.floor.W/2+14,y:office.floor.lane,left:false,step:0,near:null}
  let dx=0,dy=0;for(const k of held){dx+=WAYS[k][0];dy+=WAYS[k][1]}
  if(dx||dy){const v=dx&&dy?2.1:3,x=me.x+Math.sign(dx)*v,y=me.y+Math.sign(dy)*v;if(!blocked(x,me.y))me.x=x;if(!blocked(me.x,y))me.y=y;if(dx)me.left=dx<0;me.step++}else me.step=0
- const far=(x,y)=>Math.hypot(me.x-x,(me.y-y)*.9),close=[...office.people].map(([id,p])=>({d:far(p.x,p.y),kind:'agent',id,text:'Hablar con '+p.seen.name,x:p.x,y:p.y}))
- close.push({d:far(office.floor.board,56)-4,kind:'board',text:'Ver las misiones'});if(office.pet)close.push({d:far(office.pet.x,office.pet.y)+6,kind:'pet',text:'Acariciar'})
- office.floor.desks.forEach((d,i)=>{if(i>=data.agents.length&&data.apps?.length)close.push({d:far(d.x,d.y+16)+8,kind:'desk',text:'Contratar un agente'})})
+ const far=(x,y)=>Math.hypot(me.x-x,(me.y-y)*.9),close=[...office.people].map(([id,p])=>({d:far(p.x,p.y),kind:'agent',id,text:L('Hablar con ','Talk to ')+p.seen.name,x:p.x,y:p.y}))
+ close.push({d:far(office.floor.board,56)-4,kind:'board',text:L('Ver las misiones','See the missions')});if(office.pet)close.push({d:far(office.pet.x,office.pet.y)+6,kind:'pet',text:L('Acariciar','Pet it')})
+ office.floor.desks.forEach((d,i)=>{if(i>=data.agents.length&&data.apps?.length)close.push({d:far(d.x,d.y+16)+8,kind:'desk',text:L('Contratar un agente','Hire an agent')})})
  const best=close.sort((a,b)=>a.d-b.d)[0];me.near=best&&best.d<26?best:null}
 function act(){const n=office.me?.near;if(!n)return;if(n.kind==='agent')pick(n.id);else if(n.kind==='board')openPanel('misiones');else if(n.kind==='desk')aim('+');else Object.assign(office.pet,{glad:30,to:null,wait:40})}
 function drawMe(g,me){const x=Math.round(me.x)-4,y=Math.round(me.y)-13,k=MINE.piel[deco.piel],h=MINE.pelo[deco.pelo],t=MINE.traje[deco.traje],w=(me.step>>1)%2
@@ -592,7 +602,7 @@ function frame(){const g=$('canvas').getContext('2d'),minute=new Date().getMinut
  const d=office.floor.desks[office.over??-1];if(d){box(g,'#17151c',d.x-5,d.y-17,11,11);box(g,'#f3b58f',d.x-4,d.y-16,9,9);box(g,'#2b1a10',d.x,d.y-14,1,5);box(g,'#2b1a10',d.x-2,d.y-12,5,1)}
  placeTags(all);placeMe();if(office.step%2===0)for(const c of document.querySelectorAll('canvas.mug'))stir(c);if(shown)drawStage()}
 // Whole device pixels to each square, or the art would come out uneven.
-function fit(){const r=$('office').getBoundingClientRect(),d=devicePixelRatio,w=r.width*d,h=r.height*d,top=50*d,foot=dockTall()*d,size=(mw,mh)=>Math.max(1,Math.floor(Math.min(w/mw,(h-top-foot)/mh))),a=size(280,200),b=size(176,238),wide=a>=b,k=Math.max(a,b)
+function fit(){const r=$('office').getBoundingClientRect(),d=devicePixelRatio,w=r.width*d,h=r.height*d,top=50*d,foot=dockTall()*d,size=(mw,mh)=>Math.max(1,Math.floor(Math.min(w/mw,(h-top-foot)/mh))),least=Math.floor(2*d);let a=size(280,200),b=size(176,238);if(Math.max(a,b)<least){a=Math.min(least,size(230,160));b=Math.min(least,size(150,170))}const wide=a>=b,k=Math.max(a,b)
  const W=Math.ceil(w/k),T=Math.ceil(top/k),F=Math.ceil(foot/k),use=Math.max(150,Math.ceil(h/k)-T-F),old=office.floor
  if(!old||old.W!==W||old.use!==use||old.T!==T||old.H!==use+F||old.mapa!==deco.mapa){office.floor=makeFloor(W,use,T,F,wide);office.room=board(W,T+use+F);office.dark=board(W,T+use+F);$('canvas').width=W;$('canvas').height=T+use+F;for(const p of office.people.values())p.node.remove();office.people.clear();office.pet=null;office.me=null}
  office.k=k/d;office.minute=-1;office.glow='';const s=$('scene'),{pitch}=office.floor;s.style.width=W*office.k+'px';s.style.height=(T+use+F)*office.k+'px'
@@ -600,10 +610,10 @@ function fit(){const r=$('office').getBoundingClientRect(),d=devicePixelRatio,w=
 const dockTall=()=>office.on?$('dock').offsetHeight+24:0
 function run(){clearInterval(office.timer);if(office.on&&data)drawDock();document.documentElement.style.setProperty('--dock',dockTall()+'px');office.timer=0;if(office.on&&!document.hidden&&data){fit();frame();office.timer=setInterval(frame,1000/FPS)}}
 // Levels: only from what the reader has counted in each transcript.
-const SKILL={investigar:['🔎','Investigar','Detective'],construir:['🛠️','Construir','Artesano'],ejecutar:['⚡','Ejecutar','Ingeniero'],explorar:['🌐','Explorar','Explorador'],coordinar:['🤝','Coordinar','Capitán']}
+const SKILL={investigar:['🔎',L('Investigar','Research'),'Detective'],construir:['🛠️',L('Construir','Build'),L('Artesano','Crafter')],ejecutar:['⚡',L('Ejecutar','Run'),L('Ingeniero','Engineer')],explorar:['🌐',L('Explorar','Explore'),L('Explorador','Explorer')],coordinar:['🤝',L('Coordinar','Coordinate'),L('Capitán','Captain')]}
 const total=a=>Object.values(a.stats?.did??{}).reduce((x,y)=>x+y,0),xp=a=>a.stats?a.stats.turns*10+total(a)+a.stats.did.construir*3+a.stats.files*5:0
 const level=a=>Math.floor(Math.sqrt(xp(a)/25))+1,floorOf=n=>(n-1)**2*25,grown=a=>{const n=level(a);return(xp(a)-floorOf(n))/(floorOf(n+1)-floorOf(n))}
-const trade=a=>total(a)<10?'Novato':SKILL[Object.entries(a.stats.did).sort((x,y)=>y[1]-x[1])[0][0]][2]
+const trade=a=>total(a)<10?L('Novato','Rookie'):SKILL[Object.entries(a.stats.did).sort((x,y)=>y[1]-x[1])[0][0]][2]
 // What is kept in this browser: the missions, the diary, the feats and the last state seen of each agent.
 const stored=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
 const list=v=>Array.isArray(v)?v.filter(x=>x&&typeof x==='object'):[]
@@ -615,77 +625,77 @@ const agentOf=q=>data.agents.find(a=>a.id===q.agent)
 function note(kind,a,text,at=now()){diary.unshift({kind,at,who:a?.name??'',id:a?.id,text});diary=diary.slice(0,150);store('bitacora',diary);if(!(panel.on&&panel.tab==='bitacora'))unread++}
 // The heart of the page: what the person writes goes to the agent at once, or as soon as it is free.
 async function speak(a,text){text=text.trim();if(!text)return null;let how
- try{how=(await post('/say',{id:a.id,text})).how}catch{try{await navigator.clipboard.writeText(text);toast(a.place==='ghostty'?'No se pudo enviar: copié tu mensaje':`No puedo escribir en la sesión de ${a.name}: copié tu mensaje`,button('Abrir su sesión','',()=>leap(a)))}catch{toast('No se pudo enviar el mensaje')}return null}
- toast(how==='sent'?`✉️ Enviado a ${a.name}`:how==='queued'?`⏳ ${a.name} lo recibirá en cuanto esté libre`:'Escrito en VS Code: pulsa Enter allí para enviarlo');note('mensaje',a,text);return how}
+ try{how=(await post('/say',{id:a.id,text})).how}catch{try{await navigator.clipboard.writeText(text);toast(a.place==='ghostty'?L('No se pudo enviar: copié tu mensaje','Could not send it: your message was copied'):L(`No puedo escribir en la sesión de ${a.name}: copié tu mensaje`,`I can't write in ${a.name}'s session: your message was copied`),button(L('Abrir su sesión','Open its session'),'',()=>leap(a)))}catch{toast(L('No se pudo enviar el mensaje','The message could not be sent'))}return null}
+ toast(how==='sent'?L(`✉️ Enviado a ${a.name}`,`✉️ Sent to ${a.name}`):how==='queued'?L(`⏳ ${a.name} lo recibirá en cuanto esté libre`,`⏳ ${a.name} will get it as soon as it is free`):L('Escrito en VS Code: pulsa Enter allí para enviarlo','Written in VS Code: press Enter there to send it'));note('mensaje',a,text);return how}
 async function assign(q,a){const how=await speak(a,q.text);if(!how)return;Object.assign(q,{agent:a.id,who:a.name,state:'asignada',at:now()});panel.choosing=null;saveQuests()}
 // Compares with what was last seen, also from before the page was closed.
 function chronicle(){let moved=false;const next={}
- for(const a of data.agents){const was=seenLast[a.id],is=group(a),n=level(a);next[a.id]={is,n,since:a.since};if(!was){if(Object.keys(seenLast).length)note('llega',a,'Llegó a la oficina');continue}
-  if(was.is!==is||is==='idle'&&was.since!==a.since){if(is==='needs')note('necesita',a,'Te necesita',a.since);if(is==='idle')note('termina',a,a.task?.title??'Terminó su turno',a.since)}
-  if(a.stats&&n>was.n){note('nivel',a,`Subió al nivel ${n}`);if(office.on&&!a.isSelf)toast(`⭐ ${a.name} subió al nivel ${n}`)}}
+ for(const a of data.agents){const was=seenLast[a.id],is=group(a),n=level(a);next[a.id]={is,n,since:a.since};if(!was){if(Object.keys(seenLast).length)note('llega',a,L('Llegó a la oficina','Arrived at the office'));continue}
+  if(was.is!==is||is==='idle'&&was.since!==a.since){if(is==='needs')note('necesita',a,L('Te necesita','Needs you'),a.since);if(is==='idle')note('termina',a,a.task?.title??L('Terminó su turno','Finished its turn'),a.since)}
+  if(a.stats&&n>was.n){note('nivel',a,L(`Subió al nivel ${n}`,`Reached level ${n}`));if(office.on&&!a.isSelf)toast(L(`⭐ ${a.name} subió al nivel ${n}`,`⭐ ${a.name} reached level ${n}`))}}
  for(const q of quests){if(q.state!=='asignada'&&q.state!=='curso')continue;const a=agentOf(q);let to=q.state
   if(!a)to=q.state==='curso'?'revisar':'pendiente';else if(q.state==='asignada'&&a.queue?.some(t=>t.trim()===q.text.replace(/\s+/g,' ').trim()))q.at=now();else if(q.state==='asignada'&&works(a))to='curso';else if(q.state==='asignada'&&a.since>q.at+1)to='revisar';else if(q.state==='curso'&&!works(a))to='revisar'
-  if(to!==q.state){q.state=to;if(to==='pendiente')q.agent=null;if(to==='revisar'&&office.on)toast(`📜 Misión lista para revisar: ${q.text.slice(0,60)}`);moved=true}}
+  if(to!==q.state){q.state=to;if(to==='pendiente')q.agent=null;if(to==='revisar'&&office.on)toast(L(`📜 Misión lista para revisar: ${q.text.slice(0,60)}`,`📜 Mission ready for review: ${q.text.slice(0,60)}`));moved=true}}
  seenLast=next;store('ultimo',next);if(moved)store('misiones',quests);honours()}
 // A mission that hired someone goes to the first agent that shows up in that folder after it.
 function newcomers(){let any=false;for(const q of quests){const w=q.newcomer;if(!w)continue;const a=data.agents.find(a=>a.cwd===w.dir&&!seenLast[a.id]);if(a&&now()-w.at<900){Object.assign(q,{state:works(a)?'curso':'asignada',agent:a.id,who:a.name,at:w.at});delete q.newcomer;any=true}else if(now()-w.at>=900){delete q.newcomer;any=true}}if(any)store('misiones',quests)}
 const best=f=>Math.max(0,...data.agents.map(f))
-const FEATS={primera:['misiones','Primera misión','Completa una misión del tablero',()=>quests.filter(q=>q.state==='hecha').length,1],diez:['bandera','Encargado','Completa 10 misiones',()=>quests.filter(q=>q.state==='hecha').length,10],cincuenta:['logros','Leyenda de la oficina','Completa 50 misiones',()=>quests.filter(q=>q.state==='hecha').length,50],
- equipo:['todos','Trabajo en equipo','Ten 3 agentes trabajando a la vez',()=>data.agents.filter(works).length,3],llena:['puerta','Oficina llena','Reúne 8 agentes',()=>data.agents.length,8],veterano:['estrella','Veterano','Un agente llega al nivel 10',()=>best(level),10],
- artesano:['disco','Manos a la obra','Un agente edita 25 archivos',()=>best(a=>a.stats?.files??0),25],mil:['pila','Mil acciones','Un agente hace 1000 acciones',()=>best(total),1000],maraton:['reloj','Maratón','Un agente compacta su contexto 3 veces',()=>best(a=>a.stats?.compacts??0),3],moda:['camisa','Pasarela','Viste a 5 agentes',()=>Object.keys(looks).length,5]}
-function honours(){const first=!feats||typeof feats!=='object';if(first)feats={};let any=first;for(const[k,[icon,title,,f,goal]]of Object.entries(FEATS))if(!feats[k]&&f()>=goal){feats[k]=now();any=true;if(!first){note('logro',null,title);if(office.on)toast(`${icon} Logro: ${title}`)}}if(any)store('logros',feats)}
+const FEATS={primera:['misiones',L('Primera misión','First mission'),L('Completa una misión del tablero','Complete a mission from the board'),()=>quests.filter(q=>q.state==='hecha').length,1],diez:['bandera',L('Encargado','Manager'),L('Completa 10 misiones','Complete 10 missions'),()=>quests.filter(q=>q.state==='hecha').length,10],cincuenta:['logros',L('Leyenda de la oficina','Office legend'),L('Completa 50 misiones','Complete 50 missions'),()=>quests.filter(q=>q.state==='hecha').length,50],
+ equipo:['todos',L('Trabajo en equipo','Teamwork'),L('Ten 3 agentes trabajando a la vez','Have 3 agents working at once'),()=>data.agents.filter(works).length,3],llena:['puerta',L('Oficina llena','Full house'),L('Reúne 8 agentes','Gather 8 agents'),()=>data.agents.length,8],veterano:['estrella',L('Veterano','Veteran'),L('Un agente llega al nivel 10','An agent reaches level 10'),()=>best(level),10],
+ artesano:['disco',L('Manos a la obra','Hands on'),L('Un agente edita 25 archivos','An agent edits 25 files'),()=>best(a=>a.stats?.files??0),25],mil:['pila',L('Mil acciones','A thousand actions'),L('Un agente hace 1000 acciones','An agent takes 1000 actions'),()=>best(total),1000],maraton:['reloj',L('Maratón','Marathon'),L('Un agente compacta su contexto 3 veces','An agent compacts its context 3 times'),()=>best(a=>a.stats?.compacts??0),3],moda:['camisa',L('Pasarela','Catwalk'),L('Viste a 5 agentes','Dress up 5 agents'),()=>Object.keys(looks).length,5]}
+function honours(){const first=!feats||typeof feats!=='object';if(first)feats={};let any=first;for(const[k,[icon,title,,f,goal]]of Object.entries(FEATS))if(!feats[k]&&f()>=goal){feats[k]=now();any=true;if(!first){note('logro',null,title);if(office.on)toast(L(`${icon} Logro: ${title}`,`${icon} Achievement: ${title}`))}}if(any)store('logros',feats)}
 // What deserves a look now, the most pressing first.
-function radar(){const out=[],go=(a,t='Ir a la sesión')=>[t,()=>leap(a)],see=a=>['Ver de cerca',()=>pick(a.id)]
- for(const a of data.agents)if(group(a)==='needs')out.push(['alerta','Te necesita',`Espera tu respuesta desde hace ${age(a.since)}.`,a.place?go(a):see(a),[a]])
+function radar(){const out=[],go=(a,t=L('Ir a la sesión','Go to session'))=>[t,()=>leap(a)],see=a=>[L('Ver de cerca','Look closer'),()=>pick(a.id)]
+ for(const a of data.agents)if(group(a)==='needs')out.push(['alerta',L('Te necesita','Needs you'),L(`Espera tu respuesta desde hace ${age(a.since)}.`,`Waiting for your answer for ${age(a.since)}.`),a.place?go(a):see(a),[a]])
  const dirs=new Map();for(const a of data.agents)if(works(a)&&a.cwd)dirs.set(a.cwd,[...dirs.get(a.cwd)??[],a])
- for(const[d,of]of dirs)if(of.length>1)out.push(['choque',`${of.length} agentes en la misma carpeta`,`${of.map(a=>a.name).join(' y ')} trabajan a la vez en ${tilde(d)}: pueden pisarse los cambios.`,see(of[0]),of])
- for(const q of quests)if(q.state==='revisar')out.push(['misiones','Misión por revisar',q.text.slice(0,120),['Revisar',()=>openPanel('misiones')],agentOf(q)?[agentOf(q)]:[]])
- for(const a of data.agents){if(share(a)>=.8)out.push(['pila','Casi sin energía',`Le queda el ${Math.max(0,100-Math.round(share(a)*100))} % de su contexto. Cierra el tema o escribe /compact.`,a.place==='ghostty'&&!works(a)?['Compactar ahora',()=>speak(a,'/compact')]:see(a),[a],1-share(a)])
-  if(group(a)==='running'&&a.act&&!a.subagents&&now()-Math.max(a.act.at,a.since)>900)out.push(['reloj','Lleva rato en lo mismo',`«${a.act.text}», desde hace ${age(Math.max(a.act.at,a.since))}. Puede ser una tarea larga o estar atascado.`,see(a),[a]])
-  const q=quests.find(q=>q.agent===a.id&&q.state==='pendiente');if(q&&!works(a))out.push(['correo','Ya puede con su misión',q.text.slice(0,120),['Entregar',()=>assign(q,a)],[a]])}
- for(const x of data.repos)if(x.changes&&!data.agents.some(a=>works(a)&&a.cwd.split('/').pop()===x.name))out.push(['disco',`${x.name}: ${x.changes} sin commit`,`Nadie trabaja ahí ahora y hay cambios sin guardar en ${x.branch}.`,null])
- const z=data.agents.filter(asleep);if(z.length&&data.apps)out.push(['zeta',z.length===1?'Lleva horas dormido':'Llevan horas dormidos','Si ya no los usas, puedes cerrarlos y reabrirlos después.',['Revisar',tidyUp],z])
+ for(const[d,of]of dirs)if(of.length>1)out.push(['choque',L(`${of.length} agentes en la misma carpeta`,`${of.length} agents in the same folder`),L(`${of.map(a=>a.name).join(' y ')} trabajan a la vez en ${tilde(d)}: pueden pisarse los cambios.`,`${of.map(a=>a.name).join(' and ')} are working at once in ${tilde(d)}: they may overwrite each other.`),see(of[0]),of])
+ for(const q of quests)if(q.state==='revisar')out.push(['misiones',L('Misión por revisar','Mission to review'),q.text.slice(0,120),[L('Revisar','Review'),()=>openPanel('misiones')],agentOf(q)?[agentOf(q)]:[]])
+ for(const a of data.agents){if(share(a)>=.8)out.push(['pila',L('Casi sin energía','Almost out of energy'),L(`Le queda el ${Math.max(0,100-Math.round(share(a)*100))} % de su contexto. Cierra el tema o escribe /compact.`,`${Math.max(0,100-Math.round(share(a)*100))}% of its context left. Wrap up the topic or run /compact.`),a.place==='ghostty'&&!works(a)?[L('Compactar ahora','Compact now'),()=>speak(a,'/compact')]:see(a),[a],1-share(a)])
+  if(group(a)==='running'&&a.act&&!a.subagents&&now()-Math.max(a.act.at,a.since)>900)out.push(['reloj',L('Lleva rato en lo mismo','Same thing for a while'),L(`«${a.act.text}», desde hace ${age(Math.max(a.act.at,a.since))}. Puede ser una tarea larga o estar atascado.`,`“${a.act.text}”, for ${age(Math.max(a.act.at,a.since))}. It may be a long task, or it may be stuck.`),see(a),[a]])
+  const q=quests.find(q=>q.agent===a.id&&q.state==='pendiente');if(q&&!works(a))out.push(['correo',L('Ya puede con su misión','Ready for its mission'),q.text.slice(0,120),[L('Entregar','Hand over'),()=>assign(q,a)],[a]])}
+ for(const x of data.repos)if(x.changes&&!data.agents.some(a=>works(a)&&a.cwd.split('/').pop()===x.name))out.push(['disco',L(`${x.name}: ${x.changes} sin commit`,`${x.name}: ${x.changes} uncommitted`),L(`Nadie trabaja ahí ahora y hay cambios sin guardar en ${x.branch}.`,`Nobody is working there now and ${x.branch} has uncommitted changes.`),null])
+ const z=data.agents.filter(asleep);if(z.length&&data.apps)out.push(['zeta',z.length===1?L('Lleva horas dormido','Asleep for hours'):L('Llevan horas dormidos','Asleep for hours'),L('Si ya no los usas, puedes cerrarlos y reabrirlos después.','If you no longer use them, close them now and reopen them later.'),[L('Revisar','Review'),tidyUp],z])
  return out}
-async function leap(a){try{await post('/focus?'+new URLSearchParams({id:a.id}))}catch{toast('No se pudo abrir su sesión')}}
+async function leap(a){try{await post('/focus?'+new URLSearchParams({id:a.id}))}catch{toast(L('No se pudo abrir su sesión','Its session could not be opened'))}}
 function openPanel(tab){if(office.pick)pick(null);panel.on=true;panel.tab=tab;panel.sig='';if(tab==='bitacora')unread=0;drawPanel();drawHud();$('panel').querySelector('textarea,[aria-pressed=true]')?.focus()}
 function closePanel(){panel.on=false;panel.choosing=null;$('panel').hidden=true;$('panel').replaceChildren();panel.sig='';drawHud()}
-const PANELS=[['misiones','Misiones'],['radar','Radar'],['bitacora','Bitácora'],['logros','Logros']]
+const PANELS=[['misiones',L('Misiones','Missions')],['radar','Radar'],['bitacora',L('Bitácora','Log')],['logros',L('Logros','Awards')]]
 let hudSig=''
 function drawHud(){if(!data)return;const n=g=>data.agents.filter(a=>group(a)===g).length,open=quests.filter(q=>q.state!=='hecha').length,alarms=radar().length
- const all=[['misiones','misiones','Misiones',open,quests.some(q=>q.state==='revisar')],['radar','radar','Radar',alarms,alarms>0],['bitacora','bitacora','Bitácora',unread,false],['logros','logros','Logros',`${Object.keys(feats??{}).length}/${Object.keys(FEATS).length}`,false]],sig=JSON.stringify([all,panel.on&&panel.tab,n('running'),n('needs'),alerts.on]);if(sig===hudSig)return;hudSig=sig
- again($('hud'),()=>$('hud').replaceChildren(...all.map(([k,i,t,c,hot])=>{const b=el('button',hot?'hot':'',px(i),el('b','',k==='logros'||!c?'':String(c)));b.title=t;b.type='button';b.dataset.key='hud-'+k;b.setAttribute('aria-label',`${t}: ${c}`);b.setAttribute('aria-pressed',panel.on&&panel.tab===k);b.onclick=()=>panel.on&&panel.tab===k?closePanel():openPanel(k);return b}),el('span','gap'),...[['decorar','decorar','Decorar',()=>panel.on&&panel.tab==='decorar'?closePanel():openPanel('decorar')],['avisos',alerts.on?'avisos':'callado',alerts.on?'Avisos encendidos':'Avisos apagados',()=>{$('alerts').click();drawHud()}],['lista','lista','Conversaciones',()=>show(false)]].map(([k,i,t,f])=>{const b=el('button','',px(i));b.title=t;b.type='button';b.dataset.key='hud-'+k;b.setAttribute('aria-label',t);b.onclick=f;return b})))}
-function chooser(q){const all=[...data.agents].sort((a,b)=>works(a)-works(b)||share(a)-share(b)),box=el('div','pickone',...all.map(a=>{const b=el('button','',robotOf2(a),el('span','',el('b','',a.name),el('br'),el('span','mut small',(works(a)?'Ocupado: la recibirá al terminar':'Libre')+(a.window?` · ${Math.max(0,100-Math.round(share(a)*100))} % de energía`:'')+` · ${tilde(a.cwd)}`)));b.type='button';b.onclick=()=>{panel.choosing=null;assign(q,a)};return b}))
- if(data.apps?.length){const b=el('button','',px('mas'),el('span','',el('b','','Contratar uno nuevo'),el('br'),el('span','mut small','Abre una sesión que empieza con esta misión')));b.type='button';b.onclick=()=>hireOne(q);box.append(b)}return box}
+ const all=[['misiones','misiones',L('Misiones','Missions'),open,quests.some(q=>q.state==='revisar')],['radar','radar','Radar',alarms,alarms>0],['bitacora','bitacora',L('Bitácora','Log'),unread,false],['logros','logros',L('Logros','Awards'),`${Object.keys(feats??{}).length}/${Object.keys(FEATS).length}`,false]],sig=JSON.stringify([all,panel.on&&panel.tab,n('running'),n('needs'),alerts.on]);if(sig===hudSig)return;hudSig=sig
+ again($('hud'),()=>$('hud').replaceChildren(...all.map(([k,i,t,c,hot])=>{const b=el('button',hot?'hot':'',px(i),el('b','',k==='logros'||!c?'':String(c)));b.title=t;b.type='button';b.dataset.key='hud-'+k;b.setAttribute('aria-label',`${t}: ${c}`);b.setAttribute('aria-pressed',panel.on&&panel.tab===k);b.onclick=()=>panel.on&&panel.tab===k?closePanel():openPanel(k);return b}),el('span','gap'),...[['decorar','decorar',L('Decorar','Decorate'),()=>panel.on&&panel.tab==='decorar'?closePanel():openPanel('decorar')],['avisos',alerts.on?'avisos':'callado',alerts.on?L('Avisos encendidos','Alerts on'):L('Avisos apagados','Alerts off'),()=>{$('alerts').click();drawHud()}],['lista','lista',L('Conversaciones','Conversations'),()=>show(false)],['idioma','idioma',EN?'Español':'English',swapLang]].map(([k,i,t,f])=>{const b=el('button','',i==='idioma'?el('span','lang',EN?'ES':'EN'):px(i));b.title=t;b.type='button';b.dataset.key='hud-'+k;b.setAttribute('aria-label',t);b.onclick=f;return b})))}
+function chooser(q){const all=[...data.agents].sort((a,b)=>works(a)-works(b)||share(a)-share(b)),box=el('div','pickone',...all.map(a=>{const b=el('button','',robotOf2(a),el('span','',el('b','',a.name),el('br'),el('span','mut small',(works(a)?L('Ocupado: la recibirá al terminar','Busy: it will get it when done'):L('Libre','Free'))+(a.window?L(` · ${Math.max(0,100-Math.round(share(a)*100))} % de energía`,` · ${Math.max(0,100-Math.round(share(a)*100))}% energy`):'')+` · ${tilde(a.cwd)}`)));b.type='button';b.onclick=()=>{panel.choosing=null;assign(q,a)};return b}))
+ if(data.apps?.length){const b=el('button','',px('mas'),el('span','',el('b','',L('Contratar uno nuevo','Hire a new one')),el('br'),el('span','mut small',L('Abre una sesión que empieza con esta misión','Opens a session that starts with this mission'))));b.type='button';b.onclick=()=>hireOne(q);box.append(b)}return box}
 const robotOf2=a=>robot(a,'panel').cloneNode(true)
-function questCard(q){const a=agentOf(q),drop=t=>button(t,'',()=>{quests=quests.filter(x=>x!==q);saveQuests()}),back=button('Volver a pendientes','',()=>{Object.assign(q,{state:'pendiente',agent:null});saveQuests()}),acts=el('div','acts')
- if(q.state==='pendiente'){const open=panel.choosing===q.id;if(q.agent&&a)acts.append(button(`Entregar a ${a.name}`,'warm',()=>assign(q,a)));acts.append(button(open?'Cancelar':q.agent&&a?'Cambiar agente':'Asignar',open||q.agent&&a?'':'warm',()=>{panel.choosing=open?null:q.id;panel.sig='';drawPanel()}),button(q.star?'★ Prioritaria':'☆ Priorizar','',()=>{q.star=!q.star;saveQuests()}),drop('Borrar'))}
- if(q.state==='asignada')acts.append(...a?[button('Ir a la sesión','warm',()=>leap(a))]:[],back)
- if(q.state==='curso')acts.append(...a?[button('Ver de cerca','',()=>pick(a.id))]:[],back)
- if(q.state==='revisar')acts.append(button('✓ Dar por hecha','warm',()=>{Object.assign(q,{state:'hecha',done:now()});note('hecha',a,q.text);honours();saveQuests();ring(true)}),...a?[button('Ver conversación','',()=>choose(a.id))]:[],back)
- if(q.state==='hecha')acts.append(drop('Quitar'))
- const card=el('div','quest',el('p','',(q.star?'★ ':'')+(q.text.length>260?q.text.slice(0,260)+'…':q.text)),a||q.who&&q.state!=='pendiente'?el('div','mini',a?robotOf2(a):null,el('span','',el('b','',a?.name??q.who),el('span','mut small',q.state==='asignada'?(a?.queue?.length?' · la recibirá al terminar':a?.place==='vscode'?' · pulsa Enter en VS Code':' · enviada'):q.state==='curso'&&a?' · '+doing(a):q.state==='revisar'&&a?.said?` · «${a.said.slice(0,140)}»`:''))):null,panel.choosing===q.id?chooser(q):null,acts);if(a)card.style.setProperty('--c',hue(a));return card}
+function questCard(q){const a=agentOf(q),drop=t=>button(t,'',()=>{quests=quests.filter(x=>x!==q);saveQuests()}),back=button(L('Volver a pendientes','Back to pending'),'',()=>{Object.assign(q,{state:'pendiente',agent:null});saveQuests()}),acts=el('div','acts')
+ if(q.state==='pendiente'){const open=panel.choosing===q.id;if(q.agent&&a)acts.append(button(L(`Entregar a ${a.name}`,`Hand to ${a.name}`),'warm',()=>assign(q,a)));acts.append(button(open?L('Cancelar','Cancel'):q.agent&&a?L('Cambiar agente','Change agent'):L('Asignar','Assign'),open||q.agent&&a?'':'warm',()=>{panel.choosing=open?null:q.id;panel.sig='';drawPanel()}),button(q.star?L('★ Prioritaria','★ Priority'):L('☆ Priorizar','☆ Prioritize'),'',()=>{q.star=!q.star;saveQuests()}),drop(L('Borrar','Delete')))}
+ if(q.state==='asignada')acts.append(...a?[button(L('Ir a la sesión','Go to session'),'warm',()=>leap(a))]:[],back)
+ if(q.state==='curso')acts.append(...a?[button(L('Ver de cerca','Look closer'),'',()=>pick(a.id))]:[],back)
+ if(q.state==='revisar')acts.append(button(L('✓ Dar por hecha','✓ Mark as done'),'warm',()=>{Object.assign(q,{state:'hecha',done:now()});note('hecha',a,q.text);honours();saveQuests();ring(true)}),...a?[button(L('Ver conversación','See conversation'),'',()=>choose(a.id))]:[],back)
+ if(q.state==='hecha')acts.append(drop(L('Quitar','Remove')))
+ const card=el('div','quest',el('p','',(q.star?'★ ':'')+(q.text.length>260?q.text.slice(0,260)+'…':q.text)),a||q.who&&q.state!=='pendiente'?el('div','mini',a?robotOf2(a):null,el('span','',el('b','',a?.name??q.who),el('span','mut small',q.state==='asignada'?(a?.queue?.length?L(' · la recibirá al terminar',' · will get it when done'):a?.place==='vscode'?L(' · pulsa Enter en VS Code',' · press Enter in VS Code'):' · enviada'):q.state==='curso'&&a?' · '+doing(a):q.state==='revisar'&&a?.said?` · «${a.said.slice(0,140)}»`:''))):null,panel.choosing===q.id?chooser(q):null,acts);if(a)card.style.setProperty('--c',hue(a));return card}
 const nothing=(icon,text)=>el('div','empty',px(icon),text)
 const ICONS={mensaje:'correo',necesita:'alerta',termina:'listo',mision:'misiones',hecha:'bandera',nivel:'estrella',logro:'logros',llega:'puerta'}
 function drawPanel(){const box=$('panel');box.hidden=!panel.on;if(!panel.on||!data)return
  const bits=panel.tab==='misiones'?[quests,panel.choosing,data.agents.map(a=>[a.id,a.name,group(a),worn(a),quests.some(q=>q.agent===a.id)?[a.said,a.act?.text]:0])]:panel.tab==='radar'?radar().map(x=>[...x.slice(0,3),(x[4]??[]).map(a=>a.name+worn(a))]):panel.tab==='bitacora'?diary.length+(diary[0]?.at??0):panel.tab==='decorar'?0:[feats,data.agents.map(a=>[a.stats,works(a)])],sig=panel.tab+JSON.stringify(bits);if(sig===panel.sig)return;panel.sig=sig
  const draft=box.querySelector('textarea')?.value??'',top=box.querySelector('.page')?.scrollTop??0,sameTab=box.dataset.tab===panel.tab;box.dataset.tab=panel.tab
- again(box,()=>{const bar=el('div','tabs'),page=el('div','page');tabs(bar,PANELS,panel.tab,openPanel);const x=el('button','x','×');x.type='button';x.setAttribute('aria-label','Cerrar');x.onclick=closePanel;bar.append(x)
-  if(panel.tab==='misiones'){const t=el('textarea');t.value=draft;t.dataset.key='draft';t.maxLength=4000;t.placeholder='Escribe una misión: qué hay que hacer y cómo sabrás que está lista';t.setAttribute('aria-label','Nueva misión');const add=go=>{if(!t.value.trim())return t.focus();const v=t.value;t.value='';const q=addQuest(v);if(go){panel.choosing=q.id;panel.sig='';drawPanel()}}
+ again(box,()=>{const bar=el('div','tabs'),page=el('div','page');tabs(bar,PANELS,panel.tab,openPanel);const x=el('button','x','×');x.type='button';x.setAttribute('aria-label',L('Cerrar','Close'));x.onclick=closePanel;bar.append(x)
+  if(panel.tab==='misiones'){const t=el('textarea');t.value=draft;t.dataset.key='draft';t.maxLength=4000;t.placeholder=L('Escribe una misión: qué hay que hacer y cómo sabrás que está lista','Write a mission: what to do and how you will know it is done');t.setAttribute('aria-label',L('Nueva misión','New mission'));const add=go=>{if(!t.value.trim())return t.focus();const v=t.value;t.value='';const q=addQuest(v);if(go){panel.choosing=q.id;panel.sig='';drawPanel()}}
    t.onkeydown=e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();add(false)}}
-   page.append(el('div','compose',t,el('div','acts',button('Asignar ahora','warm',()=>add(true)),button('Guardar para luego','',()=>add(false)))))
-   const by=s=>quests.filter(q=>q.state===s).sort((a,b)=>Boolean(b.star)-Boolean(a.star));for(const[s,t]of[['revisar','Por revisar'],['asignada','Entregadas'],['curso','En curso'],['pendiente','Pendientes']]){const of=by(s);if(of.length)page.append(el('div','',el('h3','',`${t} · ${of.length}`),...of.map(questCard)))}
-   const done=by('hecha');if(done.length)page.append(el('details','',el('summary','',`Hechas · ${done.length}`),...done.slice(0,20).map(questCard)));if(!quests.length)page.append(nothing('misiones','El tablero está vacío. Escribe tu primera misión arriba.'))}
+   page.append(el('div','compose',t,el('div','acts',button(L('Asignar ahora','Assign now'),'warm',()=>add(true)),button(L('Guardar para luego','Save for later'),'',()=>add(false)))))
+   const by=s=>quests.filter(q=>q.state===s).sort((a,b)=>Boolean(b.star)-Boolean(a.star));for(const[s,t]of[['revisar',L('Por revisar','To review')],['asignada',L('Entregadas','Handed over')],['curso',L('En curso','In progress')],['pendiente',L('Pendientes','Pending')]]){const of=by(s);if(of.length)page.append(el('div','',el('h3','',`${t} · ${of.length}`),...of.map(questCard)))}
+   const done=by('hecha');if(done.length)page.append(el('details','',el('summary','',L(`Hechas · ${done.length}`,`Done · ${done.length}`)),...done.slice(0,20).map(questCard)));if(!quests.length)page.append(nothing('misiones',L('El tablero está vacío. Escribe tu primera misión arriba.','The board is empty. Write your first mission above.')))}
   if(panel.tab==='decorar'){page.append(decoBox);if(!picksBox.children.length)drawPicks()}
-  if(panel.tab==='radar'){const all=radar();page.append(...all.length?[el('div','',...all.map(([i,t,d,f,of=[],left])=>el('div','quest',el('div','mini alarm',of.length?el('div','faces',...of.slice(0,4).map(robotOf2)):px(i),el('div','',of.length?el('b','who3',of.map(a=>a.name).join(', ')):null,el('div',of.length?'why':'',of.length?px(i):null,el('b','',t))),left===undefined?null:mugOf(left)),el('p','mut',d),f?el('div','acts',button(f[0],'',f[1])):null)))]:[nothing('listo','Todo tranquilo: nadie te espera y no hay problemas.')])}
-  if(panel.tab==='bitacora')page.append(...diary.length?[el('div','',...diary.map(d=>el('div','entry',el('time','',hour(d.at*1000)),ICONS[d.kind]?px(ICONS[d.kind]):el('span','','·'),el('span','',d.who?el('b','',d.who+' '):'',String(d.text??'').slice(0,200))))),el('div','acts',button('Vaciar bitácora','',()=>{diary=[];store('bitacora',diary);panel.sig='';drawPanel()}))]:[nothing('bitacora','Aquí quedará lo que pase en la oficina: quién termina, quién te necesita y quién sube de nivel.')])
+  if(panel.tab==='radar'){const all=radar();page.append(...all.length?[el('div','',...all.map(([i,t,d,f,of=[],left])=>el('div','quest',el('div','mini alarm',of.length?el('div','faces',...of.slice(0,4).map(robotOf2)):px(i),el('div','',of.length?el('b','who3',of.map(a=>a.name).join(', ')):null,el('div',of.length?'why':'',of.length?px(i):null,el('b','',t))),left===undefined?null:mugOf(left)),el('p','mut',d),f?el('div','acts',button(f[0],'',f[1])):null)))]:[nothing('listo',L('Todo tranquilo: nadie te espera y no hay problemas.','All quiet: nobody is waiting for you and there are no problems.'))])}
+  if(panel.tab==='bitacora')page.append(...diary.length?[el('div','',...diary.map(d=>el('div','entry',el('time','',hour(d.at*1000)),ICONS[d.kind]?px(ICONS[d.kind]):el('span','','·'),el('span','',d.who?el('b','',d.who+' '):'',String(d.text??'').slice(0,200))))),el('div','acts',button(L('Vaciar bitácora','Clear log'),'',()=>{diary=[];store('bitacora',diary);panel.sig='';drawPanel()}))]:[nothing('bitacora',L('Aquí quedará lo que pase en la oficina: quién termina, quién te necesita y quién sube de nivel.','What happens at the office will show up here: who finishes, who needs you and who levels up.'))])
   if(panel.tab==='logros')page.append(el('div','',...Object.entries(FEATS).map(([k,[i,t,d,f,goal]])=>{const n=Math.min(goal,f()),bar=el('i');bar.style.width=(feats[k]?100:n/goal*100)+'%';return el('div','feat'+(feats[k]?'':' locked'),px(i),el('div','',el('b','',t),el('div','mut small',d+(feats[k]?' · conseguido':` · ${n}/${goal}`)),el('div','bar',bar)))})))
   box.replaceChildren(bar,page);page.scrollTop=sameTab?top:0})}
 // The command bar: choose who, write, Enter.
 const dock={target:null,sig:'',sure:0,folders:null},field=el('textarea'),slots=el('div'),tale=el('div','txt'),sendIt=button('','send',()=>{const a=target();if(!field.value.trim()&&a?.place==='ghostty'&&group(a)==='running')halt(a);else shout()}),where=el('select')
-field.maxLength=4000;field.rows=1;where.setAttribute('aria-label','Carpeta del nuevo agente')
+field.maxLength=4000;field.rows=1;where.setAttribute('aria-label',L('Carpeta del nuevo agente','Folder for the new agent'))
 const grow=f=>{f.style.height='';f.style.height=Math.min(120,f.scrollHeight)+'px'}
 let sendArt=''
-function drawSend(){const a=target(),stopIt=!field.value.trim()&&a?.place==='ghostty'&&group(a)==='running',art=stopIt?'parar':'enviar';if(sendArt!==art){sendArt=art;sendIt.replaceChildren(px(art));sendIt.title=stopIt?'Parar lo que hace':'Enviar';sendIt.setAttribute('aria-label',sendIt.title)}sendIt.classList.toggle('dim',!stopIt&&!field.value.trim())}
+function drawSend(){const a=target(),stopIt=!field.value.trim()&&a?.place==='ghostty'&&group(a)==='running',art=stopIt?'parar':'enviar';if(sendArt!==art){sendArt=art;sendIt.replaceChildren(px(art));sendIt.title=stopIt?L('Parar lo que hace','Stop what it is doing'):L('Enviar','Send');sendIt.setAttribute('aria-label',sendIt.title)}sendIt.classList.toggle('dim',!stopIt&&!field.value.trim())}
 field.oninput=()=>{grow(field);drawSend()}
 field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();shout()}else if(e.key==='Escape'){e.stopPropagation();field.blur()}}
 slots.id='slots';const face=el('button');face.id='face';face.type='button';face.onclick=()=>{if(target())pick(dock.target)};sendIt.className='send';$('dock').append(slots,el('div','fr talkbox',face,el('div','words',tale,el('div','ask2',field,sendIt))))
@@ -693,31 +703,31 @@ const target=()=>data.agents.find(a=>a.id===dock.target)
 const freeOnes=()=>data.agents.filter(a=>!a.isSelf&&!works(a)&&a.place==='ghostty')
 async function aim(id,focus=true){dock.target=id;dock.sure=0;dock.sig='';drawDock();if(focus)field.focus({preventScroll:true})
  if(id==='+'&&!dock.folders){try{dock.folders=await(await fetch('/folders')).json()}catch{dock.folders=[]}listFolders()}}
-function listFolders(v){where.replaceChildren(...dock.folders.map(f=>{const o=el('option','',tilde(f));o.value=f;return o}),(()=>{const o=el('option','','Otra carpeta…');o.value='';return o})());where.value=v??dock.folders[0]??'';dock.sig='';drawDock()}
-where.onchange=async()=>{if(where.value)return;let f=null;try{f=await post('/choose')}catch{}if(f)dock.folders=[f,...dock.folders.filter(x=>x!==f)];listFolders(f??undefined)}
+function listFolders(v){where.replaceChildren(...dock.folders.map(f=>{const o=el('option','',tilde(f));o.value=f;return o}),(()=>{const o=el('option','',L('Otra carpeta…','Another folder…'));o.value='';return o})());where.value=v??dock.folders[0]??'';dock.sig='';drawDock()}
+where.onchange=async()=>{if(where.value)return;let f=null;try{f=await post('/choose'+(EN?'?en':''))}catch{}if(f)dock.folders=[f,...dock.folders.filter(x=>x!==f)];listFolders(f??undefined)}
 let shouting=false
 async function shout(){const text=field.value.trim();if(!text||shouting)return field.focus();shouting=true;sendIt.disabled=true;let ok=false
- try{if(dock.target==='+'){const app=data.apps.includes('ghostty')?'ghostty':data.apps[0];try{await post('/new',{app,folder:where.value,task:text});ok=true;toast(app==='ghostty'?'🎉 Nuevo agente en camino con esa tarea':'Escrito en VS Code: pulsa Enter allí')}catch{toast('No se pudo crear el agente')}}
-  else if(dock.target==='*'){for(const a of freeOnes())ok=Boolean(await speak(a,text))||ok;if(!ok)toast('No hay agentes libres a los que escribir')}
+ try{if(dock.target==='+'){const app=data.apps.includes('ghostty')?'ghostty':data.apps[0];try{await post('/new',{app,folder:where.value,task:text});ok=true;toast(app==='ghostty'?L('🎉 Nuevo agente en camino con esa tarea','🎉 New agent on its way with that task'):L('Escrito en VS Code: pulsa Enter allí','Written in VS Code: press Enter there'))}catch{toast(L('No se pudo crear el agente','The agent could not be created'))}}
+  else if(dock.target==='*'){for(const a of freeOnes())ok=Boolean(await speak(a,text))||ok;if(!ok)toast(L('No hay agentes libres a los que escribir','There are no free agents to write to'))}
   else{const a=target();ok=Boolean(a&&await speak(a,text))}}finally{shouting=false;sendIt.disabled=false}
  if(ok){field.value='';grow(field);drawSend()}field.focus({preventScroll:true})}
-async function halt(a){try{await post('/stop?'+new URLSearchParams({id:a.id}));toast(`⏹ Le pedí a ${a.name} que pare`)}catch{toast(`No se pudo parar a ${a.name}`)}}
+async function halt(a){try{await post('/stop?'+new URLSearchParams({id:a.id}));toast(L(`⏹ Le pedí a ${a.name} que pare`,`⏹ Asked ${a.name} to stop`))}catch{toast(L(`No se pudo parar a ${a.name}`,`${a.name} could not be stopped`))}}
 // Closing one that works, or taking one elsewhere, asks for a second click in the same place.
 const twice=(text,sure,cls,f)=>{const b=button(text,cls,()=>{if(now()-dock.sure<4){dock.sure=0;return f()}dock.sure=now();b.textContent=sure;setTimeout(()=>{if(b.isConnected)b.textContent=text},4000)});return b}
 function drawDock(){if(!data||!office.on)return;if(dock.target!=='+'&&dock.target!=='*'&&!target())dock.target=(data.agents.find(a=>group(a)==='needs')??data.agents.find(a=>!a.isSelf)??data.agents[0])?.id??'+'
  const a=target(),sig=JSON.stringify([dock.target,dock.folders?.length,data.apps,data.agents.map(a=>[a.id,a.name,group(a),worn(a),hue(a),a.window?Math.round(share(a)*20):0,a.queue?.length,a.place,HATON])])
  const link=(t,f)=>{const b=el('button','link',t);b.type='button';b.onclick=f;return b}
  const told=JSON.stringify([dock.target,a?.name,a&&group(a),a&&works(a)?[doing(a),age(a.since)]:a?.said,a?.queue?.length,dock.target==='*'?freeOnes().map(a=>a.name):0,dock.folders?.length]);if(told!==dock.told){dock.told=told
- tale.replaceChildren(...dock.target==='+'?[el('b','','Nuevo agente'),el('span','mut','en'),where]:dock.target==='*'?[el('b','','Todos los libres'),el('span','mut',freeOnes().map(a=>a.name).join(', ')||'Ahora no hay ninguno')]
-  :[el('b','',a.name),...group(a)==='needs'?[el('span','warn','Espera tu respuesta.'),a.place?link('Responderle',()=>leap(a)):'']:[works(a)?mugOf('loop'):'',el('span','mut say2',works(a)?`${doing(a)} · ${age(a.since)}`:a.said??'Libre, sin encargo.')],...a.queue?.length?[link(`${a.queue.length} en cola, quitar`,async()=>{try{await post('/unsay?'+new URLSearchParams({id:a.id}))}catch{}})]:[]])}
+ tale.replaceChildren(...dock.target==='+'?[el('b','',L('Nuevo agente','New agent')),el('span','mut',L('en','in')),where]:dock.target==='*'?[el('b','',L('Todos los libres','Everyone free')),el('span','mut',freeOnes().map(a=>a.name).join(', ')||L('Ahora no hay ninguno','Nobody right now'))]
+  :[el('b','',a.name),...group(a)==='needs'?[el('span','warn',L('Espera tu respuesta.','Waiting for your answer.')),a.place?link(L('Responderle','Answer it'),()=>leap(a)):'']:[works(a)?mugOf('loop'):'',el('span','mut say2',works(a)?`${doing(a)} · ${age(a.since)}`:a.said??L('Libre, sin encargo.','Free, no task.'))],...a.queue?.length?[link(L(`${a.queue.length} en cola, quitar`,`${a.queue.length} queued, remove`),async()=>{try{await post('/unsay?'+new URLSearchParams({id:a.id}))}catch{}})]:[]])}
  drawSend()
  if(sig===dock.sig)return;dock.sig=sig
  again($('dock'),()=>{const slot=(id,cls,name,...kids)=>{const b=el('button','slot '+cls,...kids);b.type='button';b.dataset.key='slot-'+id;b.title=name;b.setAttribute('aria-label',name);b.setAttribute('aria-pressed',dock.target===id);b.onclick=()=>{if(office.pick&&id!=='+'&&id!=='*')pick(id);else if(office.pick)pick(null);aim(id)};return b}
-  const left=slots.scrollLeft;slots.replaceChildren(...data.agents.map(a=>{const b=slot(a.id,group(a),a.name,robotOf2(a),el('span','led'));b.ondblclick=()=>pick(a.id);return b}),...data.apps?.length?[slot('+','sign','Nuevo agente',px('mas'))]:[],slot('*','sign','Todos los libres',px('todos')));slots.scrollLeft=left
-  const c=a?board(18*BIG,15*BIG):px(dock.target==='+'?'mas':'todos');if(a)drawBig(c.getContext('2d'),a,looks[a.id]??{},{mood:asleep(a)?'zzz':group(a),shut:asleep(a)});face.replaceChildren(c);face.disabled=!a;face.title=a?'Ver de cerca':'';face.style.setProperty('--c',a?hue(a):'#3a342c')
-  field.placeholder=dock.target==='+'?'¿Qué tarea le das?':dock.target==='*'?'Mensaje para todos…':`Mensaje para ${a.name}…`})}
+  const left=slots.scrollLeft;slots.replaceChildren(...data.agents.map(a=>{const b=slot(a.id,group(a),a.name,robotOf2(a),el('span','led'));b.ondblclick=()=>pick(a.id);return b}),...data.apps?.length?[slot('+','sign',L('Nuevo agente','New agent'),px('mas'))]:[],slot('*','sign',L('Todos los libres','Everyone free'),px('todos')));slots.scrollLeft=left
+  const c=a?board(18*BIG,15*BIG):px(dock.target==='+'?'mas':'todos');if(a)drawBig(c.getContext('2d'),a,looks[a.id]??{},{mood:asleep(a)?'zzz':group(a),shut:asleep(a)});face.replaceChildren(c);face.disabled=!a;face.title=a?L('Ver de cerca','Look closer'):'';face.style.setProperty('--c',a?hue(a):'#3a342c')
+  field.placeholder=dock.target==='+'?L('¿Qué tarea le das?','What should it work on?'):dock.target==='*'?L('Mensaje para todos…','Message everyone…'):L(`Mensaje para ${a.name}…`,`Message ${a.name}…`)})}
 // The same under a conversation, in the list.
-{const f=el('textarea'),go=async()=>{const a=data?.agents.find(a=>a.id===sel);if(a&&f.value.trim()&&await speak(a,f.value)){f.value='';grow(f)}};f.maxLength=4000;f.placeholder='Escríbele a este agente… Enter para enviar';f.setAttribute('aria-label','Mensaje');f.oninput=()=>grow(f);f.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();go()}};$('reply').append(el('div','speak',f,button('Enviar','warm',go)))}
+{const f=el('textarea'),go=async()=>{const a=data?.agents.find(a=>a.id===sel);if(a&&f.value.trim()&&await speak(a,f.value)){f.value='';grow(f)}};f.maxLength=4000;f.placeholder=L('Escríbele a este agente… Enter para enviar','Write to this agent… Enter to send');f.setAttribute('aria-label',L('Mensaje','Message'));f.oninput=()=>grow(f);f.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();go()}};$('reply').append(el('div','speak',f,button(L('Enviar','Send'),'warm',go)))}
 // The character screen: the camera comes close to the agent, which stands there large, with its state and its clothes.
 let shown=null,side='charla',shelf='sombrero'
 function pick(id){held.clear();if(id){dock.target=id;dock.sig=''}const was=office.pick;office.pick=id;shown=null;const a=data.agents.find(a=>a.id===id),p=office.people.get(id);if(a)looked.set(id,a.since)
@@ -731,7 +741,7 @@ function drawCard(){const a=data?.agents.find(a=>a.id===office.pick),c=$('card')
 function dress(id,next){const l={...looks[id],...next};for(const k in l)if(!l[k])delete l[k];delete looks[id];if(Object.keys(l).length)looks[id]=l
  const ids=Object.keys(looks);for(const k of ids.slice(0,Math.max(0,ids.length-100)))delete looks[k]
  try{localStorage.setItem('ropa',JSON.stringify(looks))}catch{}
- const a=data.agents.find(a=>a.id===id);if(a)a.name=l.alias||(a.isSelf?'Central':a.real)||a.name
+ const a=data.agents.find(a=>a.id===id);if(a)a.name=l.alias||(a.isSelf?L('Central','Headquarters'):a.real)||a.name
  cards.clear();for(const p of office.people.values())p.seen=null;drawList();drawHead();$('card').style.setProperty('--c',hue(a));shown?.wear();shown?.update(a);if(office.on)frame()}
 // Close up, each cell gets its light, its shadow and a round corner; the face, a look that says how it is.
 function drawBig(g,a,look,o={}){const grid=compose(a,0,o.shut,HATON,look??{}),at=(x,y)=>grid[y]?.[x]??null,S=BIG
@@ -749,42 +759,42 @@ function drawStage(){const c=shown?.canvas,a=data.agents.find(a=>a.id===office.p
  if(z)[0,1,2].forEach(i=>{const t=(n/10+i*.9)%3;g.globalAlpha=Math.max(0,1-t/3);ZED.forEach((r,j)=>[...r].forEach((q,k)=>{if(q==='#')box(g,'#fff6ec',Math.round(118+t*9)+k*2,Math.round(62-t*18)+j*2,2,2)}))});g.globalAlpha=1
  if(mood==='running')for(let i=0;i<5;i++){const t=(n/16+i*.2)%1;g.globalAlpha=1-t;box(g,'#fff1b8',Math.round(cx-50+i*25),Math.round(by-8-t*70),2,2)}g.globalAlpha=1}
 function cardOf(first){const u=[],id=first.id,live=()=>data.agents.find(a=>a.id===id)??first,canvas=board(18*BIG+16,15*BIG+34)
- canvas.setAttribute('role','img');canvas.setAttribute('aria-label','El agente de cerca')
- const x=button('← Oficina','glass x',()=>pick(null)),prev=button('‹','glass',()=>beside(-1)),next=button('›','glass',()=>beside(1));prev.setAttribute('aria-label','Agente anterior');next.setAttribute('aria-label','Agente siguiente')
+ canvas.setAttribute('role','img');canvas.setAttribute('aria-label',L('El agente de cerca','The agent up close'))
+ const x=button(L('← Oficina','← Office'),'glass x',()=>pick(null)),prev=button('‹','glass',()=>beside(-1)),next=button('›','glass',()=>beside(1));prev.setAttribute('aria-label',L('Agente anterior','Previous agent'));next.setAttribute('aria-label',L('Agente siguiente','Next agent'))
  for(const b of[prev,next])showIf(u,b,()=>data.agents.length>1)
- const stage=el('div','stage',el('div','bar2',x,el('span')),el('div','pose',showIf(u,el('div','speech',el('span','',say(u,a=>group(a)==='needs'?'¡Te necesito! Ven a mi sesión.':a.said??''))),a=>a.said||group(a)==='needs'),canvas),
-  el('div','plate',prev,el('div','who2',el('b','',say(u,a=>a.name+(a.isSelf?' · tu sesión':''))),look(u,el('div','',state(u)),group)),next))
+ const stage=el('div','stage',el('div','bar2',x,el('span')),el('div','pose',showIf(u,el('div','speech',el('span','',say(u,a=>group(a)==='needs'?L('¡Te necesito! Ven a mi sesión.','I need you! Come to my session.'):a.said??''))),a=>a.said||group(a)==='needs'),canvas),
+  el('div','plate',prev,el('div','who2',el('b','',say(u,a=>a.name+(a.isSelf?L(' · tu sesión',' · your session'):''))),look(u,el('div','',state(u)),group)),next))
  // State
  const meter=(title,part,text,color)=>{const i=el('i');u.push(a=>{i.style.width=Math.min(100,Math.max(0,part(a)*100))+'%';i.style.background=color(a)});return el('div','stat',el('div','row',el('b','',title),el('span','mut',say(u,text))),el('div','bar',i))}
  const fact=(title,f)=>el('div','',title,el('b','',say(u,f)))
- const ask=el('div','ask'),acts=el('div','acts',jump(u,id),showIf(u,button('Parar','',()=>halt(live())),a=>a.place==='ghostty'&&group(a)==='running'),showIf(u,button('Compactar contexto','',()=>speak(live(),'/compact')),a=>a.place==='ghostty'&&!works(a)),showIf(u,twice('Pasar a Ghostty','¿Seguro? Se cierra en VS Code','',async()=>{toast('Mudando la conversación a Ghostty…');try{await post('/move?'+new URLSearchParams({id}));toast('Ya está en Ghostty. Cierra su pestaña en VS Code')}catch{toast('No se pudo pasar a Ghostty')}}),a=>a.place==='vscode'&&!a.isSelf&&data.apps?.includes('ghostty'))),leave=button('Cerrar este agente','link',()=>{ask.hidden=false;acts.hidden=true;no.focus()});acts.append(showIf(u,leave,a=>data.apps&&!a.isSelf))
- const no=button('Mejor no','',()=>{ask.hidden=true;acts.hidden=false;leave.focus()}),yes=button('Sí, cerrar','bye',async()=>{yes.disabled=no.disabled=true;yes.textContent='Cerrando…';await sayBye([live()]);yes.disabled=no.disabled=false;yes.textContent='Sí, cerrar'})
- ask.hidden=true;ask.append(el('p','',say(u,a=>(works(a)?'Ahora mismo está trabajando y se interrumpirá. ':'')+`¿Cerramos «${a.name}»? Su conversación queda guardada.`)),el('div','acts',yes,no))
+ const ask=el('div','ask'),acts=el('div','acts',jump(u,id),showIf(u,button(L('Parar','Stop'),'',()=>halt(live())),a=>a.place==='ghostty'&&group(a)==='running'),showIf(u,button(L('Compactar contexto','Compact context'),'',()=>speak(live(),'/compact')),a=>a.place==='ghostty'&&!works(a)),showIf(u,twice(L('Pasar a Ghostty','Move to Ghostty'),L('¿Seguro? Se cierra en VS Code','Sure? It closes in VS Code'),'',async()=>{toast(L('Mudando la conversación a Ghostty…','Moving the conversation to Ghostty…'));try{await post('/move?'+new URLSearchParams({id}));toast(L('Ya está en Ghostty. Cierra su pestaña en VS Code','It is in Ghostty now. Close its tab in VS Code'))}catch{toast(L('No se pudo pasar a Ghostty','Could not move it to Ghostty'))}}),a=>a.place==='vscode'&&!a.isSelf&&data.apps?.includes('ghostty'))),leave=button(L('Cerrar este agente','Close this agent'),'link',()=>{ask.hidden=false;acts.hidden=true;no.focus()});acts.append(showIf(u,leave,a=>data.apps&&!a.isSelf))
+ const no=button(L('Mejor no','Never mind'),'',()=>{ask.hidden=true;acts.hidden=false;leave.focus()}),yes=button(L('Sí, cerrar','Yes, close'),'bye',async()=>{yes.disabled=no.disabled=true;yes.textContent=L('Cerrando…','Closing…');await sayBye([live()]);yes.disabled=no.disabled=false;yes.textContent=L('Sí, cerrar','Yes, close')})
+ ask.hidden=true;ask.append(el('p','',say(u,a=>(works(a)?L('Ahora mismo está trabajando y se interrumpirá. ','It is working right now and will be interrupted. '):'')+L(`¿Cerramos «${a.name}»? Su conversación queda guardada.`,`Close “${a.name}”? Its conversation stays saved.`))),el('div','acts',yes,no))
  const lv=el('i');u.push(a=>{lv.style.width=Math.min(100,grown(a)*100)+'%';lv.style.background='#eeb04c'})
  const bars=el('div','skills',...Object.entries(SKILL).map(([k,[i,t]])=>{const b=el('i');u.push(a=>{b.style.width=(total(a)?a.stats.did[k]/total(a)*100:0)+'%';b.style.background=hue(a)});return el('div','sk',el('span','',t),el('div','bar',b),el('span','',say(u,a=>String(a.stats?.did[k]??0))))}))
- const rank=showIf(u,el('div','lvl',el('div','n',say(u,a=>String(level(a)))),el('div','',el('b','',say(u,a=>`${trade(a)} de nivel ${level(a)}`)),el('div','mut small',say(u,a=>`${xp(a)} XP · faltan ${floorOf(level(a)+1)-xp(a)} para el siguiente`)),el('div','bar',lv))),a=>a.stats)
- const status=[rank,el('div','',el('h3','','Misión actual'),el('div','task',say(u,a=>a.task?.title??'Sin encargo reciente')),showIf(u,el('div','mut small',say(u,doing)),works)),
-  showIf(u,meter('Avance',a=>a.mark?a.mark.done/a.mark.total:0,a=>a.mark?`${a.mark.done}/${a.mark.total}${a.mark.step?' · '+a.mark.step:''}`:'',a=>hue(a)),a=>a.mark),
-  showIf(u,(()=>{const m=mugOf(1);u.push(a=>{const v=String(1-share(a));if(m.dataset.level!==v)m.dataset.level=v});return el('div','cup',m,el('div','',el('b','',say(u,a=>`${Math.max(0,100-Math.round(share(a)*100))} % de energía`)),el('div','mut small',say(u,a=>share(a)>=.8?'Le queda poco contexto: compáctalo o cierra el tema.':share(a)>=.6?'Va gastando su contexto.':'Tiene contexto de sobra.'))))})(),a=>a.window),
-  showIf(u,el('div','',el('h3','','Habilidades, según lo que ha hecho'),bars),a=>a.stats&&total(a)),
-  el('div','facts',fact('Contexto usado',a=>short(a.ctx)+(a.window?` de ${a.isEstimate?'≈':''}${short(a.window)}`:'')),fact('Tokens de la tarea',a=>short(a.tokens)),fact('Archivos editados',a=>String(a.fileCount)),fact('Modelo',a=>a.model.replace(/^claude-/,'')||'—'),fact('Carpeta',a=>tilde(a.cwd)),fact('Turnos y compactaciones',a=>a.stats?`${a.stats.turns} · ${a.stats.compacts}`:'—')),
-  showIf(u,el('div','small',el('span','mut','Últimos archivos: '),say(u,a=>a.files.join(', '))),a=>a.files.length),
-  showIf(u,el('div','tip',say(u,a=>`Lleva mucho tiempo libre. Si ya no lo usas, puedes cerrarlo${data.apps?'':' desde su terminal con /exit'}. La conversación no se borra.`)),asleep),acts,ask]
+ const rank=showIf(u,el('div','lvl',el('div','n',say(u,a=>String(level(a)))),el('div','',el('b','',say(u,a=>L(`${trade(a)} de nivel ${level(a)}`,`Level ${level(a)} ${trade(a)}`))),el('div','mut small',say(u,a=>L(`${xp(a)} XP · faltan ${floorOf(level(a)+1)-xp(a)} para el siguiente`,`${xp(a)} XP · ${floorOf(level(a)+1)-xp(a)} to the next one`))),el('div','bar',lv))),a=>a.stats)
+ const status=[rank,el('div','',el('h3','',L('Misión actual','Current mission')),el('div','task',say(u,a=>a.task?.title??L('Sin encargo reciente','No recent task'))),showIf(u,el('div','mut small',say(u,doing)),works)),
+  showIf(u,meter(L('Avance','Progress'),a=>a.mark?a.mark.done/a.mark.total:0,a=>a.mark?`${a.mark.done}/${a.mark.total}${a.mark.step?' · '+a.mark.step:''}`:'',a=>hue(a)),a=>a.mark),
+  showIf(u,(()=>{const m=mugOf(1);u.push(a=>{const v=String(1-share(a));if(m.dataset.level!==v)m.dataset.level=v});return el('div','cup',m,el('div','',el('b','',say(u,a=>L(`${Math.max(0,100-Math.round(share(a)*100))} % de energía`,`${Math.max(0,100-Math.round(share(a)*100))}% energy`))),el('div','mut small',say(u,a=>share(a)>=.8?L('Le queda poco contexto: compáctalo o cierra el tema.','Little context left: compact it or wrap up the topic.'):share(a)>=.6?L('Va gastando su contexto.','Getting through its context.'):L('Tiene contexto de sobra.','Plenty of context left.')))))})(),a=>a.window),
+  showIf(u,el('div','',el('h3','',L('Habilidades, según lo que ha hecho','Skills, from what it has done')),bars),a=>a.stats&&total(a)),
+  el('div','facts',fact(L('Contexto usado','Context used'),a=>short(a.ctx)+(a.window?L(` de ${a.isEstimate?'≈':''}${short(a.window)}`,` of ${a.isEstimate?'≈':''}${short(a.window)}`):'')),fact(L('Tokens de la tarea','Task tokens'),a=>short(a.tokens)),fact(L('Archivos editados','Files edited'),a=>String(a.fileCount)),fact(L('Modelo','Model'),a=>a.model.replace(/^claude-/,'')||'—'),fact(L('Carpeta','Folder'),a=>tilde(a.cwd)),fact(L('Turnos y compactaciones','Turns and compactions'),a=>a.stats?`${a.stats.turns} · ${a.stats.compacts}`:'—')),
+  showIf(u,el('div','small',el('span','mut',L('Últimos archivos: ','Latest files: ')),say(u,a=>a.files.join(', '))),a=>a.files.length),
+  showIf(u,el('div','tip',say(u,a=>L(`Lleva mucho tiempo libre. Si ya no lo usas, puedes cerrarlo${data.apps?'':' desde su terminal con /exit'}. La conversación no se borra.`,`It has been free for a long time. If you no longer use it, you can close it${data.apps?'':' from its terminal with /exit'}. The conversation is not deleted.`))),asleep),acts,ask]
  // Clothes
  const bar=el('div','tabs'),page=el('div','page'),alias=el('input');alias.maxLength=40;alias.placeholder=first.real??first.name;alias.value=looks[id]?.alias??'';alias.onchange=()=>dress(id,{alias:alias.value.trim()})
- const naming=el('label','field','Apodo',alias),dots=(k,list,now,t)=>el('div','',el('h3','',t),el('div','dots',...list.map(c=>{const b=el('button','dot');b.type='button';b.dataset.key=k+c;b.style.setProperty('--d',c);b.setAttribute('aria-label',`${t} ${c}`);b.setAttribute('aria-pressed',c===now);b.onclick=()=>dress(id,{[k]:c});return b})))
+ const naming=el('label','field',L('Apodo','Nickname'),alias),dots=(k,list,now,t)=>el('div','',el('h3','',t),el('div','dots',...list.map(c=>{const b=el('button','dot');b.type='button';b.dataset.key=k+c;b.style.setProperty('--d',c);b.setAttribute('aria-label',`${t} ${c}`);b.setAttribute('aria-pressed',c===now);b.onclick=()=>dress(id,{[k]:c});return b})))
  const mini=l=>{const c=board(18*BIG,15*BIG);drawBig(c.getContext('2d'),live(),l);return c}
  const wardrobe=()=>{const l=looks[id]??{},chips=el('div','tabs chips'),[,k,of]=WARDROBE[shelf];tabs(chips,Object.entries(WARDROBE).map(([k,[t]])=>[k,t]),shelf,v=>{shelf=v;wear()})
   return[naming,dots('color',SKINS,hue(live()),'Color'),chips,el('div','tiles',...Object.entries(of).map(([v,t])=>tile(k+v,(l[k]??'')===v,mini({...l,[k]:v}),t,()=>dress(id,{[k]:v})))),
-   ...shelf==='ropa'||l.item==='libro'||l.item==='globo'?[dots('tint',TINTS,l.tint??TINTS[0],'Color de la ropa y los objetos')]:[],
-   el('div','acts',button('Sorpréndeme','',()=>{const any=list=>list[Math.floor(Math.random()*list.length)],o={color:any(SKINS),tint:any(TINTS)};for(const[,k,of]of Object.values(WARDROBE))o[k]=any(Object.keys(of));dress(id,o)}),button('Quitar todo','',()=>{alias.value='';dress(id,{color:'',tint:'',hat:'',top:'',face:'',item:'',alias:''})}))]}
- const sheet=el('div','sheet',bar,page),chat=el('div','talk',el('p','mut','Leyendo la conversación…'));let size=null,reading=false
+   ...shelf==='ropa'||l.item==='libro'||l.item==='globo'?[dots('tint',TINTS,l.tint??TINTS[0],L('Color de la ropa y los objetos','Colour of clothes and objects'))]:[],
+   el('div','acts',button(L('Sorpréndeme','Surprise me'),'',()=>{const any=list=>list[Math.floor(Math.random()*list.length)],o={color:any(SKINS),tint:any(TINTS)};for(const[,k,of]of Object.values(WARDROBE))o[k]=any(Object.keys(of));dress(id,o)}),button(L('Quitar todo','Take it all off'),'',()=>{alias.value='';dress(id,{color:'',tint:'',hat:'',top:'',face:'',item:'',alias:''})}))]}
+ const sheet=el('div','sheet',bar,page),chat=el('div','talk',el('p','mut',L('Leyendo la conversación…','Reading the conversation…')));let size=null,reading=false
  async function listen2(){const a=live();if(side!=='charla'||reading||size===a.size)return;reading=true
   try{const c=await(await fetch('/chat?'+new URLSearchParams({id}))).json(),out=[];let acts=0,last='';const flushActs=()=>{if(acts)out.push(el('div','t',`⚙️ ${acts===1?last:`${acts} acciones · ${last}`}`));acts=0}
-   for(const x of c.items){if(x.k==='tool'){acts++;last=x.name;continue}if(x.k==='result')continue;flushActs();if(x.k==='note')out.push(el('div','t',x.text));else{const m=markdown(x.text);m.className='b box '+(x.k==='agent'?'bot':x.k);if(x.k==='peer')m.prepend(el('b','',x.who+': '));out.push(m)}}flushActs()
-   const low=page.scrollHeight-page.scrollTop-page.clientHeight<80||size===null;size=a.size;chat.replaceChildren(...out.length?out.slice(-60):[el('p','mut','Todavía no hay mensajes. Escríbele abajo.')]);if(low&&side==='charla')page.scrollTop=page.scrollHeight}
-  catch{chat.replaceChildren(el('p','bad','No se pudo leer esta conversación.'))}reading=false}
- function wear(){again(sheet,()=>{tabs(bar,[['charla','Charla'],['estado','Estado'],['ropa','Ropa']],side,k=>{side=k;wear()});const at=page.scrollTop,same=page.dataset.side===side;page.dataset.side=side;page.replaceChildren(...side==='charla'?[chat]:side==='estado'?status:wardrobe());page.scrollTop=same?at:side==='charla'?page.scrollHeight:0});listen2()}
+   for(const x of c.items){if(x.k==='tool'){acts++;last=x.name;continue}if(x.k==='result')continue;flushActs();if(x.k==='note')out.push(el('div','t',fromReader(x.text)));else{const m=markdown(x.text);m.className='b box '+(x.k==='agent'?'bot':x.k);if(x.k==='peer')m.prepend(el('b','',fromReader(x.who)+': '));out.push(m)}}flushActs()
+   const low=page.scrollHeight-page.scrollTop-page.clientHeight<80||size===null;size=a.size;chat.replaceChildren(...out.length?out.slice(-60):[el('p','mut',L('Todavía no hay mensajes. Escríbele abajo.','No messages yet. Write to it below.'))]);if(low&&side==='charla')page.scrollTop=page.scrollHeight}
+  catch{chat.replaceChildren(el('p','bad',L('No se pudo leer esta conversación.','This conversation could not be read.')))}reading=false}
+ function wear(){again(sheet,()=>{tabs(bar,[['charla',L('Charla','Chat')],['estado',L('Estado','Status')],['ropa',L('Ropa','Clothes')]],side,k=>{side=k;wear()});const at=page.scrollTop,same=page.dataset.side===side;page.dataset.side=side;page.replaceChildren(...side==='charla'?[chat]:side==='estado'?status:wardrobe());page.scrollTop=same?at:side==='charla'?page.scrollHeight:0});listen2()}
  wear();return{nodes:[stage,sheet],canvas,wear,update:a=>{u.forEach(f=>f(a));listen2()}}}
 // A robot is small: what counts is the closest one to the click.
 function under(e){const r=$('canvas').getBoundingClientRect(),x=(e.clientX-r.left)/office.k,y=(e.clientY-r.top)/office.k-office.floor.T
@@ -796,9 +806,9 @@ let toasting=0
 function toast(text,...acts){text=text.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u,'');const t=$('toast');clearTimeout(toasting);t.replaceChildren(el('span','',text),...acts);t.hidden=false;toasting=setTimeout(()=>{t.hidden=true},acts.length?15000:5000)}
 async function sayBye(list){const out=[],stay=[];for(const a of list)try{await post('/close?'+new URLSearchParams({id:a.id}));out.push(a)}catch{stay.push(a)}
  if(out.some(a=>a.id===office.pick))pick(null)
- if(!out.length)return toast(`No se pudo cerrar ${stay.map(a=>a.name).join(', ')}`)
- const back=el('button','btn','Reabrir');back.type='button';back.onclick=async()=>{back.disabled=true;let bad=0;for(const a of out)try{await post('/reopen?'+new URLSearchParams({id:a.id}))}catch{bad++}toast(bad?'No se pudo reabrir todo: usa claude --resume':'¡De vuelta en la oficina!')}
- toast((out.length===1?`${out[0].name} se fue a casa`:`${out.length} agentes se fueron a casa`)+(stay.length?`; ${stay.length} no se pudo cerrar`:''),back)}
+ if(!out.length)return toast(L(`No se pudo cerrar ${stay.map(a=>a.name).join(', ')}`,`Could not close ${stay.map(a=>a.name).join(', ')}`))
+ const back=el('button','btn',L('Reabrir','Reopen'));back.type='button';back.onclick=async()=>{back.disabled=true;let bad=0;for(const a of out)try{await post('/reopen?'+new URLSearchParams({id:a.id}))}catch{bad++}toast(bad?L('No se pudo reabrir todo: usa claude --resume','Not everything could be reopened: use claude --resume'):L('¡De vuelta en la oficina!','Back at the office!'))}
+ toast((out.length===1?L(`${out[0].name} se fue a casa`,`${out[0].name} went home`):L(`${out.length} agentes se fueron a casa`,`${out.length} agents went home`))+(stay.length?L(`; ${stay.length} no se pudo cerrar`,`; ${stay.length} could not be closed`):''),back)}
 function button(text,cls,f){const b=el('button','btn '+cls,text);b.type='button';b.onclick=f;return b}
 const hero=(c,role,title,text)=>{const s=robotOf(c,role);return el('div','hero',s,el('div','',el('h2','',title),el('p','',text)))}
 function robotOf(c,role){const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg');s.setAttribute('viewBox','0 0 18 12');s.setAttribute('aria-hidden','true');s.setAttribute('shape-rendering','crispEdges')
@@ -809,21 +819,21 @@ $('dialog').onclick=e=>{if(e.target===$('dialog'))$('dialog').close()}
 const tilde=f=>data.home&&(f+'/').startsWith(data.home+'/')?'~'+f.slice(data.home.length):f
 async function hireOne(quest,text=''){if(!quest?.text)quest=null;held.clear();let list=[];try{list=await(await fetch('/folders')).json()}catch{}
  const name=el('input'),folder=el('select'),task=el('textarea'),bad=el('div','bad small'),fill=v=>{folder.replaceChildren(...list.map(f=>{const o=el('option','',tilde(f));o.value=f;return o}));if(v)folder.value=v}
- name.maxLength=60;name.placeholder='Por ejemplo: Revisor de pruebas';task.maxLength=4000;task.placeholder='¿En qué te ayudará? Puedes dejarlo vacío';task.value=quest?.text??text;fill(data.agents.find(a=>a.id===(office.pick??sel))?.cwd)
+ name.maxLength=60;name.placeholder=L('Por ejemplo: Revisor de pruebas','For example: Test reviewer');task.maxLength=4000;task.placeholder=L('¿En qué te ayudará? Puedes dejarlo vacío','What will it help with? You can leave this empty');task.value=quest?.text??text;fill(data.agents.find(a=>a.id===(office.pick??sel))?.cwd)
  if(!folder.value&&list.length)folder.value=list[0]
- const other=button('Otra…','',async()=>{other.disabled=true;try{const f=await post('/choose');if(f){list=[f,...list.filter(x=>x!==f)];fill(f)}}catch{}other.disabled=false})
+ const other=button(L('Otra…','Other…'),'',async()=>{other.disabled=true;try{const f=await post('/choose'+(EN?'?en':''));if(f){list=[f,...list.filter(x=>x!==f)];fill(f)}}catch{}other.disabled=false})
  const seg=el('div','seg',...data.apps.map((k,i)=>{const r=el('input');r.type='radio';r.name='app';r.value=k;r.checked=!i;r.onchange=()=>adapt();return el('label','',r,{ghostty:'Terminal (Ghostty)',vscode:'VS Code'}[k])})),app=()=>seg.querySelector(':checked')?.value
- const named=el('label','field','Nombre',name),hint=el('small','');function adapt(){named.hidden=app()==='vscode';hint.textContent=app()==='vscode'?'Quedará escrita en Claude: la revisas y la envías tú.':'Empezará con ella en cuanto se abra.'}
- const go=button('Crear agente','warm',async()=>{if(!folder.value){bad.textContent='Elige una carpeta.';return}go.disabled=true;go.textContent='Preparando su escritorio…';bad.textContent=''
-  try{await post('/new',{app:app(),folder:folder.value,name:name.value,task:task.value});if(quest){quests=quests.filter(q=>q!==quest);addQuest(quest.text,{star:quest.star,newcomer:{at:now(),dir:folder.value}});panel.choosing=null}$('dialog').close();toast(task.value.trim()&&app()==='vscode'?'Escrito en VS Code: pulsa Enter allí para que empiece':'🎉 Tu nuevo agente viene en camino')}catch{bad.textContent='No se pudo abrir la sesión.'}go.disabled=false;go.textContent='Crear agente'})
- adapt();openDialog('Nuevo agente',hero(HUES[data.agents.length%HUES.length],'code','Nuevo agente','Prepárale un escritorio y cuéntale qué hacer.'),
-  el('div','body',el('label','field','Carpeta de trabajo',el('div','pair',folder,other)),el('div','field','Dónde se abre',seg),named,el('label','field','Primera tarea',task,hint),bad,el('div','ends',button('Cancelar','',()=>$('dialog').close()),go)))}
+ const named=el('label','field',L('Nombre','Name'),name),hint=el('small','');function adapt(){named.hidden=app()==='vscode';hint.textContent=app()==='vscode'?L('Quedará escrita en Claude: la revisas y la envías tú.','It will be left written in Claude: you review it and send it.'):L('Empezará con ella en cuanto se abra.','It starts on it as soon as it opens.')}
+ const go=button(L('Crear agente','Create agent'),'warm',async()=>{if(!folder.value){bad.textContent=L('Elige una carpeta.','Pick a folder.');return}go.disabled=true;go.textContent=L('Preparando su escritorio…','Setting up its desk…');bad.textContent=''
+  try{await post('/new',{app:app(),folder:folder.value,name:name.value,task:task.value});if(quest){quests=quests.filter(q=>q!==quest);addQuest(quest.text,{star:quest.star,newcomer:{at:now(),dir:folder.value}});panel.choosing=null}$('dialog').close();toast(task.value.trim()&&app()==='vscode'?L('Escrito en VS Code: pulsa Enter allí para que empiece','Written in VS Code: press Enter there to start it'):L('🎉 Tu nuevo agente viene en camino','🎉 Your new agent is on its way'))}catch{bad.textContent=L('No se pudo abrir la sesión.','The session could not be opened.')}go.disabled=false;go.textContent=L('Crear agente','Create agent')})
+ adapt();openDialog(L('Nuevo agente','New agent'),hero(HUES[data.agents.length%HUES.length],'code',L('Nuevo agente','New agent'),L('Prepárale un escritorio y cuéntale qué hacer.','Set up a desk and tell it what to do.')),
+  el('div','body',el('label','field',L('Carpeta de trabajo','Working folder'),el('div','pair',folder,other)),el('div','field',L('Dónde se abre','Where it opens'),seg),named,el('label','field',L('Primera tarea','First task'),task,hint),bad,el('div','ends',button(L('Cancelar','Cancel'),'',()=>$('dialog').close()),go)))}
 function tidyUp(){const list=data.agents.filter(asleep),checks=list.map(a=>{const c=el('input');c.type='checkbox';c.checked=true;return c})
- const go=button('Cerrar los marcados','bye',async()=>{const out=list.filter((_,i)=>checks[i].checked);if(!out.length)return;go.disabled=true;go.textContent='Cerrando…';await sayBye(out);$('dialog').close()})
- openDialog('Agentes dormidos',hero('#a582dd','none','Agentes dormidos','Llevan más de dos horas sin hacer nada. Sus conversaciones quedan guardadas.'),
-  el('div','body',el('div','who-list',...list.map((a,i)=>el('label','',checks[i],robotOf(hue(a),a.role),el('span','',el('b','',a.name),el('br'),el('span','mut small',`Libre desde hace ${age(a.since)} · ${tilde(a.cwd)}`))))),el('div','ends',button('Dejarlos dormir','',()=>$('dialog').close()),go)))}
+ const go=button(L('Cerrar los marcados','Close the selected'),'bye',async()=>{const out=list.filter((_,i)=>checks[i].checked);if(!out.length)return;go.disabled=true;go.textContent=L('Cerrando…','Closing…');await sayBye(out);$('dialog').close()})
+ openDialog(L('Agentes dormidos','Sleeping agents'),hero('#a582dd','none',L('Agentes dormidos','Sleeping agents'),L('Llevan más de dos horas sin hacer nada. Sus conversaciones quedan guardadas.','They have done nothing for over two hours. Their conversations stay saved.')),
+  el('div','body',el('div','who-list',...list.map((a,i)=>el('label','',checks[i],robotOf(hue(a),a.role),el('span','',el('b','',a.name),el('br'),el('span','mut small',L(`Libre desde hace ${age(a.since)} · ${tilde(a.cwd)}`,`Free for ${age(a.since)} · ${tilde(a.cwd)}`)))))),el('div','ends',button(L('Dejarlos dormir','Let them sleep'),'',()=>$('dialog').close()),go)))}
 $('hire').onclick=()=>hireOne();$('tidy').onclick=tidyUp
-function drawDoor(){const n=data.apps?data.agents.filter(asleep).length:0,t=n===1?'Hay 1 agente dormido':`Hay ${n} agentes dormidos`;$('hire').hidden=!data.apps?.length;$('tidy').hidden=!n;if($('tidy').textContent!==t)$('tidy').textContent=t}
+function drawDoor(){const n=data.apps?data.agents.filter(asleep).length:0,t=n===1?L('Hay 1 agente dormido','1 sleeping agent'):L(`Hay ${n} agentes dormidos`,`${n} sleeping agents`);$('hire').hidden=!data.apps?.length;$('tidy').hidden=!n;if($('tidy').textContent!==t)$('tidy').textContent=t}
 // An empty desk is an invitation: it shows a + under the pointer and opens the same form.
 function emptyDesk(e){if(!data?.apps?.length)return null;const r=$('canvas').getBoundingClientRect(),x=(e.clientX-r.left)/office.k,y=(e.clientY-r.top)/office.k-office.floor.T,i=office.floor.desks.findIndex(d=>Math.abs(d.x-x)<=21&&y>=d.y-8&&y<=d.y+13);return i>=data.agents.length?i:null}
 $('canvas').onmouseleave=()=>{office.over=null}
@@ -854,23 +864,23 @@ function tile(key,on,art,text,f){const b=el('button','tile',art,el('span','',tex
 function tabs(box,list,now,f){box.replaceChildren(...list.map(([k,t])=>{const b=el('button','',t);b.type='button';b.dataset.key='tab-'+k;b.setAttribute('aria-pressed',k===now);b.onclick=()=>f(k);return b}))}
 // Drawn again after each choice: the focus goes back to where it was.
 function again(box,draw){const key=box.contains(document.activeElement)?document.activeElement.dataset.key:null;draw();if(key)box.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({preventScroll:true})}
-const ROOMS={mapas:['Mapas',['mapa']],ambientes:['Ambientes'],afuera:['Afuera',['vista','hora','clima']],sala:['Sala',['pared','piso','alfombra','fiesta','gorro']],vida:['Mascota',['mascota']],tu:['Tú',['piel','pelo','traje']]}
+const ROOMS={mapas:[L('Mapas','Maps'),['mapa']],ambientes:[L('Ambientes','Moods')],afuera:[L('Afuera','Outside'),['vista','hora','clima']],sala:[L('Sala','Room'),['pared','piso','alfombra','fiesta','gorro']],vida:[L('Mascota','Pet'),['mascota']],tu:[L('Tú','You'),['piel','pelo','traje']]}
 let room='mapas'
 const decoBox=el('div','deco'),roomsBox=el('div','tabs chips'),picksBox=el('div','page');picksBox.style.padding='12px 0 0';decoBox.append(roomsBox,picksBox)
 const surprise=()=>Object.fromEntries(Object.entries(CHOICES).map(([k,[,o]])=>{const all=Object.keys(o);return[k,all[Math.floor(Math.random()*all.length)]]}))
 function drawPicks(){again(decoBox,()=>{tabs(roomsBox,Object.entries(ROOMS).map(([k,[t]])=>[k,t]),room,k=>{room=k;drawPicks()})
  const kin=()=>Object.fromEntries(Object.keys(MINE).map(k=>[k,deco[k]])),same=m=>Object.keys(PLAIN).every(k=>k in MINE||deco[k]===(m[k]??PLAIN[k]))
- picksBox.replaceChildren(...room==='ambientes'?[el('div','tiles',...[...Object.keys(MOODS),'Al azar'].map(n=>tile(n,Boolean(MOODS[n])&&same(MOODS[n]),MOODS[n]?peek(MOODS[n]):px('estrella'),n,()=>decorate({...MOODS[n]?{...PLAIN,...MOODS[n]}:surprise(),...kin()}))))]
+ picksBox.replaceChildren(...room==='ambientes'?[el('div','tiles',...[...Object.keys(MOODS),L('Al azar','Random')].map(n=>tile(n,Boolean(MOODS[n])&&same(MOODS[n]),MOODS[n]?peek(MOODS[n]):px('estrella'),L(n,MOOD_EN[n]??n),()=>decorate({...MOODS[n]?{...PLAIN,...MOODS[n]}:surprise(),...kin()}))))]
   :ROOMS[room][1].map(k=>el('div','',el('h3','',CHOICES[k][0]),el('div','tiles'+(k==='mapa'?' maps':''),...Object.entries(CHOICES[k][1]).map(([v,t])=>tile(k+v,deco[k]===v,artOf(k,v),t,()=>decorate({[k]:v})))))))})}
 addEventListener('keydown',e=>{if(!office.pick||$('dialog').open)return;if(e.key==='Escape')pick(null);else if(e.key==='Enter'&&e.target===document.body){e.preventDefault();field.focus()}else if(/^Arrow(Left|Right)$/.test(e.key)&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();beside(e.key==='ArrowLeft'?-1:1)}})
 // Sound and a notification, only if asked for, when one starts to wait for the person or finishes.
 const alerts={on:false,audio:null,was:new Map()}
 try{alerts.on=localStorage.getItem('avisos')==='1'}catch{}
-const drawAlerts=()=>{$('alerts').textContent='Avisos: '+(alerts.on?'encendidos':'apagados');$('alerts').setAttribute('aria-pressed',alerts.on)}
+const drawAlerts=()=>{$('alerts').textContent=L('Avisos: ','Alerts: ')+(alerts.on?L('encendidos','on'):L('apagados','off'));$('alerts').setAttribute('aria-pressed',alerts.on)}
 function ring(high){try{const c=alerts.audio??=new AudioContext();c.resume();[0,.14].forEach((d,i)=>{const o=c.createOscillator(),v=c.createGain(),t=c.currentTime+d;o.frequency.value=high?[660,880][i]:[660,520][i];v.gain.setValueAtTime(.08,t);v.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(v).connect(c.destination);o.start(t);o.stop(t+.22)})}catch{}}
 $('alerts').onclick=()=>{alerts.on=!alerts.on;try{localStorage.setItem('avisos',alerts.on?'1':'0')}catch{}drawAlerts();if(alerts.on){ring(true);if('Notification'in window&&Notification.permission==='default')Notification.requestPermission()}}
 function watch(){for(const a of data.agents){const was=alerts.was.get(a.id),is=group(a);alerts.was.set(a.id,is);if(!alerts.on||a.isSelf||!was||was===is||is==='running')continue
-  ring(is==='needs');if('Notification'in window&&Notification.permission==='granted')try{const n=new Notification(is==='needs'?`${a.name} te necesita`:`${a.name} terminó`,{body:a.task?.title??'',tag:a.id});n.onclick=()=>{window.focus();show(true);pick(a.id);n.close()}}catch{}}}
+  ring(is==='needs');if('Notification'in window&&Notification.permission==='granted')try{const n=new Notification(is==='needs'?L(`${a.name} te necesita`,`${a.name} needs you`):L(`${a.name} terminó`,`${a.name} finished`),{body:a.task?.title??'',tag:a.id});n.onclick=()=>{window.focus();show(true);pick(a.id);n.close()}}catch{}}}
 drawAlerts()
 // Hot chocolate. It rises over the whole window while the map changes under it, and goes down again.
 let pouring=0
@@ -891,7 +901,7 @@ function stir(c){const g=c.getContext('2d'),n=calm.matches?24:office.step,loop=c
  for(let x=0;x<10&&lv;x++){const y=18-lv+(lv<10&&Math.sin(x*1.1+n/3)>.4?1:0);if(y<18){box(g,'#6b3d24',3+x,y,1,18-y);box(g,'#a8693f',3+x,y,1,1)}}
  if(f>.45){box(g,'#fff6ea',5,17-lv,3,2);if(f>.7)box(g,'#fff6ea',9,17-lv,2,2)}if(f>.2)for(let i=0;i<2;i++){const t=(n/3+i*4)%7;box(g,'#fff6eaa0',5+i*5+Math.round(Math.sin(t)),Math.round(6-t),1,2)}}
 function show(on){held.clear();if(!on&&office.pick)pick(null);if(!on&&panel.on)closePanel();if(on)office.scroll=atEnd()?null:log.scrollTop
- office.on=on;try{localStorage.setItem('inicio',on?'oficina':'lista')}catch{}$('shell').classList.toggle('in-office',on);dock.sig='';if(on)drawHud();$('toggle').textContent='Ir a la oficina';run()
+ office.on=on;try{localStorage.setItem('inicio',on?'oficina':'lista')}catch{}$('shell').classList.toggle('in-office',on);dock.sig='';if(on)drawHud();$('toggle').textContent=L('Ir a la oficina','Go to the office');run()
  if(!on){log.scrollTop=office.scroll??log.scrollHeight;if(data)follow().catch(()=>{})}}
 $('toggle').onclick=()=>show(!office.on)
 document.addEventListener('visibilitychange',run);addEventListener('resize',()=>{if(office.timer)run()})
@@ -902,10 +912,10 @@ let source=null,lost=0
 function listen(){source?.close();source=new EventSource('/events'+(document.hidden?'?slow=1':''));const live=$('live')
  source.onerror=()=>{
   // The reader renews the connection every few minutes: only one that does not come back is told.
-  lost||=setTimeout(()=>{live.textContent='Sin conexión: la sesión «Agentes» está cerrada';live.className='off'},2500)
+  lost||=setTimeout(()=>{live.textContent=L('Sin conexión: la sesión «Agentes» está cerrada','Offline: the session that keeps this page is closed');live.className='off'},2500)
   // Closed for good (a refusal), the browser does not try again by itself.
   if(source.readyState===2)setTimeout(listen,3000)}
- source.onmessage=e=>{clearTimeout(lost);lost=0;const first=!data;data=JSON.parse(e.data);for(const a of data.agents){a.real=a.name;a.name=looks[a.id]?.alias||(a.isSelf?'Central':a.name)}live.textContent='En vivo';live.className='';newcomers();chronicle();watch();drawDoor();drawList();drawHead();drawPanel();drawHud();drawDock();if(office.pick)drawCard();if(office.on&&!office.timer)run()
+ source.onmessage=e=>{clearTimeout(lost);lost=0;const first=!data;data=JSON.parse(e.data);for(const a of data.agents){if(a.act)a.act.text=fromReader(a.act.text);if(EN&&a.task?.by==='Tú')a.task.by='you';a.real=a.name;a.name=looks[a.id]?.alias||(a.isSelf?L('Central','Headquarters'):a.name)}live.textContent=L('En vivo','Live');live.className='';newcomers();chronicle();watch();drawDoor();drawList();drawHead();drawPanel();drawHud();drawDock();if(office.pick)drawCard();if(office.on&&!office.timer)run()
   if(first&&localStorage.getItem('inicio')!=='lista'){show(true);pour(null,true)}
   else if(first&&innerWidth>860){let id=null;try{id=sessionStorage.getItem('agente')}catch{}
    const a=data.agents.find(a=>a.id===id)??data.agents.find(a=>!a.isSelf&&group(a)==='running')??data.agents[0];if(a)choose(a.id)}

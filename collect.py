@@ -365,8 +365,9 @@ def folders():
     return [f for f in dict.fromkeys(chosen[::-1] + past) if isinstance(f, str) and os.path.isdir(f)][:12]
 
 
-def choose_folder():
-    script = 'POSIX path of (choose folder with prompt "¿En qué carpeta trabajará el nuevo agente?")'
+def choose_folder(english=False):
+    prompt = 'Which folder will the new agent work in?' if english else '¿En qué carpeta trabajará el nuevo agente?'
+    script = f'POSIX path of (choose folder with prompt "{prompt}")'
     try:
         done = subprocess.run(['osascript', '-e', 'activate', '-e', script], capture_output=True, text=True, timeout=180)
     except (OSError, subprocess.SubprocessError):
@@ -655,7 +656,7 @@ class Page(BaseHTTPRequestHandler):
         if done:
             return self.answer(b'{}' if done(sid) else b'', 'application/json', "default-src 'none'")
         if url.path == '/choose':
-            return self.answer(json.dumps(choose_folder(), ensure_ascii=False).encode(), 'application/json', "default-src 'none'")
+            return self.answer(json.dumps(choose_folder(url.query == 'en'), ensure_ascii=False).encode(), 'application/json', "default-src 'none'")
         if url.path in ('/new', '/say'):
             try:
                 size = int(self.headers.get('Content-Length') or 0)

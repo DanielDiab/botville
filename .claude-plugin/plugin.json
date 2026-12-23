@@ -1,7 +1,7 @@
 {
   "name": "agentes",
-  "version": "0.3.0",
-  "description": "Panel con todas las sesiones locales de Claude Code: su tarea, su avance, su contexto y lo que hacen ahora",
+  "version": "0.4.0",
+  "description": "Your local Claude Code sessions in a cozy pixel-art office: watch, message and manage your agents. En español e inglés.",
   "types": "./types/index.d.ts",
   "userConfig": {
     "coordinador": {
@@ -9,6 +9,13 @@
       "title": "Sesión coordinadora",
       "description": "Nombre exacto de la sesión que reparte el trabajo a las demás. Déjalo vacío si no tienes una.",
       "default": "",
+      "required": false
+    },
+    "idioma": {
+      "type": "string",
+      "title": "Panel language / Idioma del panel",
+      "description": "«es» o «en». The web page has its own switch, at the top right.",
+      "default": "es",
       "required": false
     }
   },
