@@ -18,12 +18,14 @@ function furnish(W,lane,rug,wide,peek){const m=(W-rug)/2,sides=[]
  return sides.flatMap(o=>{const of=o.left?[...o.put].reverse():o.put,free=(o.b-o.a-of.reduce((n,k)=>n+WIDTH[k],0))/(of.length+1);let x=o.a+free;return of.map(kind=>{const e={kind,x:Math.round(x+WIDTH[kind]/2),y:o.y,w:WIDTH[kind]};x+=WIDTH[kind]+free;return e})})}
 function makeFloor(W,use,T,foot,wide,peek){const cols=wide?Math.max(3,Math.min(6,Math.floor((W-12)/68))):Math.max(2,Math.min(3,Math.floor(W/84))),pitch=Math.min(Math.floor((W-8)/cols),100),xs=Array.from({length:cols},(_,i)=>Math.round(W/2+(i-(cols-1)/2)*pitch))
  const rows=Math.max(1,Math.min(wide?3:4,1+Math.floor((use-162)/38))),gap=Math.min(54,38+Math.floor(Math.max(0,use-162-(rows-1)*38)/rows/1.6)),ys=Array.from({length:rows},(_,i)=>66+i*gap),lane=ys.at(-1)+22,mid=cols>>1,rug=Math.round(Math.min(W*.36,150)),tree=wide?[50,use-6]:[W-16,use-4]
- const extras=furnish(W,lane,rug,wide,peek)
+ const extras=furnish(W,lane,rug,wide,peek),board=Math.round((xs[mid-1]+xs[mid])/2)
+ // The garden's door, in the last gap between windows that is not the board's.
+ const door=xs.slice(1).map((x,i)=>Math.round((xs[i]+x)/2)).filter(x=>Math.abs(x-board)>=8).at(-1)??W-10
  const lows=[20,46,24,54,28,50,22,58],spots=[...SOFA];for(let x=68,i=0;x<W-34;x+=wide?23:20,i++)if(!extras.some(e=>Math.abs(e.x-x)<e.w/2+7)&&Math.abs(tree[0]-x)>18)spots.push([x,Math.min(lows[i%8],use-lane-6)])
- return{W,H:use+foot,use,T,mapa:deco.mapa,lane,xs,pitch,rug,tree,extras,board:Math.round((xs[mid-1]+xs[mid])/2),plants:wide?[W-12,10,58]:[W-10,46],
+ return{W,H:use+foot,use,T,mapa:deco.mapa,lane,xs,pitch,rug,tree,extras,board,door,plants:wide?[W-12,10,58]:[W-10,46],
   desks:desks(xs,ys).sort((a,b)=>Math.abs(a.x-W/2)-Math.abs(b.x-W/2)+(b.y-a.y)*.4),spots:spots.map(([x,y,via])=>({x,y:lane+y,via:via??x}))}}
 const FPS=12,calm=matchMedia('(prefers-reduced-motion:reduce)')
-const FLAT={k:'#fff',e:'#161616',r:'#e0544a',w:'#eceae4',l:'#8d8a84',s:'#bdbab3',o:'#b07d4a',p:'#e86fa6',g:'#4fbf85',i:'#8fc7ea'}
+const FLAT={k:'#fff',e:'#161616',r:'#e0544a',w:'#eceae4',l:'#8d8a84',s:'#bdbab3',o:'#b07d4a',p:'#e86fa6',g:'#4fbf85',i:'#8fc7ea',n:'#e8935a'}
 const LEGS=[['...b...b...','...b...b...'],['...b...b...','...b.......'],['...b...b...','.......b...']]
 const mix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('')
 // The hour, the light over the room, and the sky from top to foot.
@@ -48,7 +50,8 @@ const CHOICES={
  alfombra:[L('Alfombra','Rug'),{auto:L('Automática','Automatic'),morada:L('Morada','Purple'),azul:L('Azul','Blue'),verde:L('Verde','Green'),roja:L('Roja','Red'),naranja:L('Naranja','Orange'),arcade:'Arcade',arcoiris:L('Arcoíris','Rainbow'),ninguna:L('Sin alfombra','No rug')}],
  fiesta:[L('Fiesta','Party'),{auto:L('Según la fecha','By date'),ninguna:L('Ninguna','None'),navidad:L('Navidad','Christmas'),halloween:'Halloween',cumple:L('Cumpleaños','Birthday')}],
  gorro:[L('Gorros','Hats'),{auto:L('Según la fiesta','By party'),ninguno:L('Ninguno','None'),navidad:L('Papá Noel','Santa'),halloween:L('Bruja','Witch'),cumple:L('Fiesta','Party'),corona:L('Corona','Crown')}],
- mascota:[L('Mascota','Pet'),{ninguna:L('Ninguna','None'),gato:L('Gato naranja','Orange cat'),negro:L('Gato negro','Black cat'),perro:L('Perro','Dog'),serpiente:L('Serpiente','Snake'),dron:L('Dron','Drone'),tortuga:L('Tortuga','Turtle'),fantasma:L('Fantasma','Ghost'),pizzabot:'Pizzabot'}]}
+ mascota:[L('Mascota','Pet'),{ninguna:L('Ninguna','None'),gato:L('Gato naranja','Orange cat'),negro:L('Gato negro','Black cat'),perro:L('Perro','Dog'),serpiente:L('Serpiente','Snake'),dron:L('Dron','Drone'),tortuga:L('Tortuga','Turtle'),fantasma:L('Fantasma','Ghost'),pizzabot:'Pizzabot',conejo:L('Conejo','Rabbit'),pato:L('Pato','Duck'),zorro:L('Zorro','Fox'),rana:L('Rana','Frog'),hamster:L('Hámster','Hamster'),axolote:L('Ajolote','Axolotl'),buho:L('Búho','Owl'),panda:'Panda'}],
+ jardin:[L('Jardín','Garden'),{clasico:L('Clásico','Classic'),sakura:L('Japonés · sakura','Japanese · sakura'),europeo:L('Europeo','European'),tropical:'Tropical'}]}
 const MINE={piel:{clara:'#f2c9a5',trigo:'#dba878',canela:'#b97a4d',oscura:'#7a4a30'},pelo:{negro:'#2b2430',cafe:'#6b4128',rubio:'#e0b45a',rojo:'#b5502f',gris:'#a9a7b0',azul:'#4e79c9'},traje:{azul:'#3f6fb5',rojo:'#c4443c',verde:'#3f8f5f',negro:'#35323d',morado:'#7a55b0',blanco:'#e8e4da'}}
 CHOICES.piel=[L('Piel','Skin'),{canela:L('Canela','Tan'),clara:L('Clara','Light'),trigo:L('Trigueña','Olive'),oscura:L('Oscura','Dark')}];CHOICES.pelo=[L('Pelo','Hair'),{negro:L('Negro','Black'),cafe:L('Café','Brown'),rubio:L('Rubio','Blond'),rojo:L('Rojizo','Red'),gris:L('Gris','Grey'),azul:L('Azul','Blue')}];CHOICES.traje=[L('Ropa','Clothes'),{azul:L('Azul','Blue'),rojo:L('Roja','Red'),verde:L('Verde','Green'),negro:L('Negra','Black'),morado:L('Morada','Purple'),blanco:L('Blanca','White')}]
 const PLAIN=Object.fromEntries(Object.entries(CHOICES).map(([k,[,o]])=>[k,Object.keys(o)[0]]))
@@ -107,7 +110,7 @@ const swag=x=>1+Math.round(Math.sin(Math.PI*(x%24)/24)*3)
 // What does not move: the garland, and the wreaths between windows.
 function drawXmas(g){const{W,xs}=office.floor
  for(let x=0;x<W;x++){box(g,'#2f6b42',x,swag(x)-1,1,3);if(x%3===0)box(g,'#4c9a63',x,swag(x)-1,1,1)}
- for(let i=1;i<xs.length;i++){const x=Math.round((xs[i-1]+xs[i])/2)-4;if(Math.abs(x+4-office.floor.board)<8||i%2)continue
+ for(let i=1;i<xs.length;i++){const x=Math.round((xs[i-1]+xs[i])/2)-4;if(Math.abs(x+4-office.floor.board)<8||Math.abs(x+4-office.floor.door)<8||i%2)continue
   paint(g,['..ggggg..','.ggggrgg.','ggg...ggg','grg...ggg','ggg...grg','ggg...ggg','.ggrrrgg.','..grrrg..','...r.r...'],x,14,'#fff')}}
 function drawTree(g){const[x,y]=office.floor.tree
  box(g,'#0003',x-14,y-2,29,3);box(g,'#6e4f36',x-2,y-7,5,6)
@@ -171,10 +174,13 @@ function drawSpooky(g){const[x,y]=office.floor.tree,n=calm.matches?0:office.step
  for(const[a,b]of[[-13,0],[3,0],[-5,3]])PUMPKIN.forEach((r,j)=>[...r].forEach((q,i)=>{if(q==='b')box(g,c,x+a+i,y+b-7+j,1,1)}))
  for(const[v,o]of[[1.1,0],[.8,130]]){const bx=Math.round((n*v+o)%(office.floor.W+20))-10,by=Math.round(14+Math.sin(n/8+o)*6),up=(n>>1)%2;box(g,'#1d1428',bx,by,3,2);box(g,'#1d1428',bx-4,by-(up?1:-1),4,1);box(g,'#1d1428',bx+3,by-(up?1:-1),4,1)}}
 // The pet strolls around the rug, where there is no furniture. Clicked, it is glad.
-const PETS={gato:['#e8a055','cat'],negro:['#66647a','cat'],perro:['#96603a','dog'],serpiente:['#4fae7b','snake'],dron:['#9a9aa8','drone'],tortuga:['#6e8f3a','turtle'],fantasma:['#eceae4','ghost'],pizzabot:['#5aa9a5','pizzabot']}
+const PETS={gato:['#e8a055','cat'],negro:['#66647a','cat'],perro:['#96603a','dog'],serpiente:['#4fae7b','snake'],dron:['#9a9aa8','drone'],tortuga:['#6e8f3a','turtle'],fantasma:['#eceae4','ghost'],pizzabot:['#5aa9a5','pizzabot'],
+ conejo:['#d9cbb8','rabbit'],pato:['#f0c544','duck'],zorro:['#d9773a','fox'],rana:['#5fbf6a','frog'],hamster:['#e0b07a','hamster'],axolote:['#f29ab5','axolotl'],buho:['#8a6541','owl'],panda:['#2b2833','panda']}
 const petRows=(kind,n,moving)=>kind==='snake'?SNAKE[moving?(n>>2)%2:0]:kind==='drone'?[(n>>1)%2?'sss....sss':'.s......s.',...PELTS.drone]:kind==='pizzabot'?[...PELTS.pizzabot,!moving?'..bb..bb..':(n>>1)%2?'..b....b..':'...b..b...']:kind==='ghost'?[...PELTS.ghost,(n>>2)%2?'.b.bb.bb.b':'b.bb.bb.b.']:[...PELTS[kind],!moving?'..bb..bb..':(n>>1)%2?'..b.b.b.b.':'...bb.bb..']
 const SNAKE=[['..........','......bbb.','.....bbebr','b..bkbb...','.bb.......'],['..........','......bbb.','.....bbebr','.bb.bkb...','b..b......']]
-const PELTS={pizzabot:['....r.....','....l.....','..bbbbbb..','.bbbbbbbb.','.bbebbebb.','.bbwwwwbb.','..bbbbbb..'],turtle:['..........','...bbbb...','..bkbbkb..','.bbbbbbbgg','.bbbbbbbge'],ghost:['..bbbbbb..','.bbbbbbbb.','.bebbbbeb.','.bbbbbbbb.','.bbbbbbbb.'],drone:['..bbbbbb..','.bbieeibb.','.bbbbbbbb.','..bbbbbb..','...r..r...'],cat:['b.....b.b.','b.....bbb.','b.....ebe.','.bbbbbbbb.','..bbbbbb..'],dog:['......bbb.','b....obeb.','b....obbbe','.bbbbbbb..','.bbbbbbb..']}
+const PELTS={rabbit:['......b.b.','......b.b.','.....bbbb.','.....bbebp','k.bbbbbbb.','.bbbbbbbb.'],duck:['.....bbb..','.....bbebn','.....bbbnn','b...bbbb..','bbbbbkkbb.','.bbbbbbbb.'],fox:['.......b.b','......bbbb','ww....bebe','.bbbbbbbw.','..bbbbbb..'],
+ frog:['..ww..ww..','..we..we..','.bbbbbbbb.','bbbbbbbbbb','bkkkkkkkkb'],hamster:['.....b.b..','....bbbbb.','.bbbbbbebp','bbbbbwwbb.','.bbbwwwbb.'],axolotl:['......r.r.','.....rbbbr','.....bbebb','bbbbbbbbb.','.kbbbbkb..'],owl:['.b......b.','.bbbbbbbb.','.bwebbewb.','.bbbnnbbb.','.bkkkkkkb.','..bkkkkb..'],panda:['.bb....bb.','.bwwwwwwb.','.wbbwwbbw.','.wwwbbwww.','bbwwwwwwbb','.bwwwwwwb.'],
+ pizzabot:['....r.....','....l.....','..bbbbbb..','.bbbbbbbb.','.bbebbebb.','.bbwwwwbb.','..bbbbbb..'],turtle:['..........','...bbbb...','..bkbbkb..','.bbbbbbbgg','.bbbbbbbge'],ghost:['..bbbbbb..','.bbbbbbbb.','.bebbbbeb.','.bbbbbbbb.','.bbbbbbbb.'],drone:['..bbbbbb..','.bbieeibb.','.bbbbbbbb.','..bbbbbb..','...r..r...'],cat:['b.....b.b.','b.....bbb.','b.....ebe.','.bbbbbbbb.','..bbbbbb..'],dog:['......bbb.','b....obeb.','b....obbbe','.bbbbbbb..','.bbbbbbb..']}
 function walkPet(){if(!PETS[deco.mascota]){office.pet=null;return}const{W,lane,rug}=office.floor,place=()=>[W/2+(Math.random()-.5)*rug*1.15,lane+16+Math.random()*40]
  const p=office.pet??=(([x,y])=>({x,y,to:null,wait:30,left:false,glad:0}))(place());if(p.glad)p.glad--
  if(calm.matches)return
@@ -197,7 +203,7 @@ function ground(g,kind,x0,y0,w,h){const x1=x0+w,y1=y0+h,put=(c,x,y,a,b)=>{const 
    if(kind==='rejilla'&&v>.6)for(let q=4;q<12;q+=2)put(b,x+5,y+q,13,1);if(v>.94)for(let q=0;q<5;q++)put('#e6b63f',x+4+q*3,y+7,2,3);if(v<.06)put('#7fe3ff',x+8,y+7,8,1)}return}
  const[a,b,line]=PLANKS[kind]??PLANKS.madera;for(let y=y0,j=0;y<y1;y+=8,j++)for(let x=x0-Math.floor(luck(j,1)*30),i=0;x<x1;i++){const n=20+Math.floor(luck(i,j)*28),c=tint(luck(j,i)>.5?a:b,luck(i+3,j));put(c,x,y,n,8);put(line,x,y,1,8);put(line,x,y+7,n,1);if(luck(i,j+7)>.86){put(line,x+8,y+3,3,1);put(line,x+9,y+2,1,3)}x+=n}}
 // Between the windows, what each map hangs on its wall.
-function drawHangings(g){const{xs,board:at}=office.floor;for(let i=1;i<xs.length;i++){const x=Math.round((xs[i-1]+xs[i])/2);if(Math.abs(x-at)<8||XMAS&&i%2===0)continue;const m=deco.mapa
+function drawHangings(g){const{xs,board:at}=office.floor;for(let i=1;i<xs.length;i++){const x=Math.round((xs[i-1]+xs[i])/2);if(Math.abs(x-at)<8||Math.abs(x-office.floor.door)<8||XMAS&&i%2===0)continue;const m=deco.mapa
  if(m==='oficina'){if(i%2){box(g,'#3a3644',x-5,14,11,11);box(g,'#f4f2ec',x-4,15,9,9);box(g,'#3a3644',x,17,1,3);box(g,'#3a3644',x,19,3,1)}else{box(g,'#6e4f36',x-6,13,12,16);box(g,'#8fc7ea',x-5,14,10,14);box(g,'#57ab6d',x-5,22,10,6);box(g,'#ffd34d',x+1,16,3,3)}}
  else if(m==='cafe')for(const y of[17,28]){box(g,'#4a2c1c',x-6,y,12,2);for(let q=0;q<3;q++){box(g,['#f4f2ec','#d8473f','#ffd34d'][(q+i+y)%3],x-5+q*4,y-4,3,4)}}
  else if(m==='biblioteca'){box(g,'#3d2417',x-6,8,12,30);for(let y=10,j=0;y<36;y+=9,j++){box(g,'#1f120b',x-5,y,10,7);for(let q=0;q<5;q++){const n=4+Math.floor(luck(q+i,j)*3);box(g,['#a5353a','#3f6fb5','#4b8058','#d9a066','#7a55b0'][Math.floor(luck(q,j+i)*5)],x-5+q*2,y+7-n,2,n)}}}
@@ -217,7 +223,7 @@ function drawRoom(){const{W,H,lane,xs,rug,plants}=office.floor,h=hourNow(),space
   box(g,'#7a5b3e',x+24,8,2,28);box(g,'#9c7a56',x-3,38,56,2);if(SNOW&&!space){box(g,'#f4f8ff',x-3,37,56,1);for(let i=0;i<8;i++)box(g,'#f4f8ff',x-2+i*7,36,4,1)}}
  // Sunlight on the floor, slanted as the day goes.
  if(!night){g.globalAlpha=.16;for(const x of panes)for(let i=0;i<34;i++)box(g,'#fff3c4',Math.round(x+(12-h)*i*.32),50+i,50,1);g.globalAlpha=1}
- drawHangings(g)
+ drawHangings(g);drawGardenDoor(g,office.floor.door)
  const L=lane,m=(W-rug)/2;for(const[i,c]of RUGS[deco.alfombra!=='auto'?deco.alfombra:deco.mapa!=='oficina'?mapNow().rug:XMAS?'navidad':PARTY==='halloween'?'naranja':'morada'])box(g,c,m+i,L+12+i,rug-2*i,50-2*i)
  box(g,'#3f6b73',4,L+10,8,40);box(g,'#558a93',12,L+12,14,36);box(g,'#467781',4,L+8,24,5);box(g,'#467781',4,L+46,24,5);box(g,'#467781',12,L+29,14,1)
  const r=W-26;box(g,'#6e4f36',r,L+10,22,34);box(g,'#8a6748',r,L+6,22,5);box(g,'#3a3a3e',r+5,L-6,12,13);box(g,'#e0544a',r+7,L-4,2,2);box(g,'#5b5b61',r+7,L+1,8,5);box(g,'#eceae4',r+9,L+3,3,3)
@@ -268,9 +274,10 @@ const sits=p=>!p.path.length&&Boolean(p.at.desk)
 // What the light of the hour covers. The windows keep their own; from dusk on, lamps and laptops open a way.
 function shade(busy){const{W,H,lane,xs}=office.floor,h=hourNow(),[tone]=light(h),key=tone+deco.mapa+busy.map(p=>p.seen.id+hue(p.seen));if(key===office.glow)return;office.glow=key
  const g=office.dark.getContext('2d'),T=office.floor.T;g.setTransform(1,0,0,1,0,T);g.globalCompositeOperation='source-over';box(g,tone,0,-T,W,H+T)
- if(h<6.8||h>=17.6){g.globalCompositeOperation='lighten';const disc=(x,y,r,c)=>{for(const[n,t]of[[1,.25],[.78,.45],[.56,.65],[.34,.85]]){g.fillStyle=mix(tone,c,t);g.beginPath();g.ellipse(x,y,r*n,r*n*.7,0,0,7);g.fill()}}
+ if(h<6.8||h>=17.6){g.globalCompositeOperation='lighten';const disc=(x,y,r,c)=>glow(g,tone,x,y,r,c)
   const M=mapNow(),own={vigilancia:'#9fe8ff',escenario:'#ffcf8a',agua:'#cfe9ff',juegos:'#c9d8ff',fuente:'#bfe9ff',flores:'#ffd9ec',holo:'#9fe8ff',capsula:'#c7ffd9',estante:'#ffcf8a'};disc(W/2,lane+36,Math.min(W*.24,96),M.glow);disc(18,lane+30,34,M.side);disc(W-20,lane+20,34,M.side);xs.forEach((x,i)=>{if(i%2===0)disc(x+30,54,26,i%4?M.side:M.glow)});for(const e of office.floor.extras)disc(e.x,e.y-12,38,own[e.kind]??M.glow);if(PARTY!=='ninguna')disc(office.floor.tree[0],office.floor.tree[1]-18,32,'#ffe6b8');for(const p of busy)disc(p.desk.x,p.desk.y-4,30,mix('#ffffff',hue(p.seen),.3));g.globalCompositeOperation='source-over'}
  for(const x of xs)box(g,'#ffffff',x-25,8,24,28),box(g,'#ffffff',x+1,8,24,28)}
+const glow=(g,tone,x,y,r,c)=>{for(const[n,t]of[[1,.25],[.78,.45],[.56,.65],[.34,.85]]){g.fillStyle=mix(tone,c,t);g.beginPath();g.ellipse(x,y,r*n,r*n*.7,0,0,7);g.fill()}}
 // Over the light of the hour, so that they are seen at night too: who waits for the person, who is done, who sleeps.
 const SIGNS={needs:['#e2a63c',['..#..','..#..','..#..','.....','..#..']],low:['#ee7a70',['.###.','.#.#.','.#.#.','.###.','.###.']],done:['#4fbf85',['....#','...##','#.##.','###..','.#...']]},ZED=['###','..#','.#.','#..','###']
 const ink=(g,rows,x,y,c)=>rows.forEach((r,j)=>[...r].forEach((q,i)=>{if(q==='#')box(g,c,x+i,y+j,1,1)}))
@@ -281,30 +288,31 @@ function drawSign(g,p){const a=p.seen,x=Math.round(p.x),y=Math.round(p.y),n=calm
 // The person's own character: it walks with the keys, and what is near can be used.
 const held=new Set(),WAYS={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]}
 function blocked(x,y){const{W,H,lane,desks,tree}=office.floor;return x<7||x>W-7||y<56||y>office.floor.use-2||office.floor.extras.some(e=>Math.abs(e.x-x)<e.w/2+4&&y>e.y-9&&y<e.y+3)||desks.some(d=>Math.abs(d.x-x)<25&&y>d.y-3&&y<d.y+16)||x<32&&y>lane+8&&y<lane+55||x>W-31&&y>lane+4&&y<lane+48||PARTY!=='ninguna'&&Math.abs(tree[0]-x)<17&&Math.abs(tree[1]-y)<6}
+function stepMe(me,stop){let dx=0,dy=0;for(const k of held){dx+=WAYS[k][0];dy+=WAYS[k][1]}
+ if(dx||dy){const v=dx&&dy?2.1:3,x=me.x+Math.sign(dx)*v,y=me.y+Math.sign(dy)*v;if(!stop(x,me.y))me.x=x;if(!stop(me.x,y))me.y=y;if(dx)me.left=dx<0;me.step++}else me.step=0}
 function walkMe(){const me=office.me??={x:office.floor.W/2+14,y:office.floor.lane,left:false,step:0,near:null}
- let dx=0,dy=0;for(const k of held){dx+=WAYS[k][0];dy+=WAYS[k][1]}
- if(dx||dy){const v=dx&&dy?2.1:3,x=me.x+Math.sign(dx)*v,y=me.y+Math.sign(dy)*v;if(!blocked(x,me.y))me.x=x;if(!blocked(me.x,y))me.y=y;if(dx)me.left=dx<0;me.step++}else me.step=0
+ stepMe(me,blocked)
  const far=(x,y)=>Math.hypot(me.x-x,(me.y-y)*.9),close=[...office.people].map(([id,p])=>({d:far(p.x,p.y),kind:'agent',id,text:L('Hablar con ','Talk to ')+p.seen.name,x:p.x,y:p.y}))
- close.push({d:far(office.floor.board,56)-4,kind:'board',text:L('Ver el tablero','See the board')});if(office.pet)close.push({d:far(office.pet.x,office.pet.y)+6,kind:'pet',text:L('Acariciar','Pet it')})
+ close.push({d:far(office.floor.board,56)-4,kind:'board',text:L('Ver el tablero','See the board')},{d:far(office.floor.door,56)-4,kind:'garden',text:L('Ir al jardín','Go to the garden')});if(office.pet)close.push({d:far(office.pet.x,office.pet.y)+6,kind:'pet',text:L('Acariciar','Pet it')})
  for(const e of office.floor.extras)if(e.kind==='juegos')for(const a of[-9,9])close.push({d:far(e.x+a,e.y+2),kind:'arcade',text:L('Jugar en el arcade','Play the arcade')})
  for(const e of office.floor.extras)if(e.kind==='vigilancia')close.push({d:far(e.x,e.y+2),kind:'turno',text:L('Vigilar la pizzería','Watch over the pizzeria')})
  for(const e of office.floor.extras)if(e.kind==='mesa')close.push({d:far(e.x,e.y+2),kind:'mail',text:unreadMail()?L('Leer el buzón · hay novedades','Read the mailbox · something new'):L('Abrir el buzón','Open the mailbox')})
  office.floor.desks.forEach((d,i)=>{if(i>=data.agents.length&&data.apps?.length)close.push({d:far(d.x,d.y+16)+8,kind:'desk',text:L('Contratar un agente','Hire an agent')})})
  const best=close.sort((a,b)=>a.d-b.d)[0];me.near=best&&best.d<26?best:null}
-function act(){const n=office.me?.near;if(!n)return;if(n.kind==='agent')pick(n.id);else if(n.kind==='board')openNotes();else if(n.kind==='desk')aim('+');else if(n.kind==='arcade')openArcade();else if(n.kind==='mail')openMail();else if(n.kind==='turno')openArcade('turno');else Object.assign(office.pet,{glad:30,to:null,wait:40})}
+function act(){if(garden.on)return gardenAct();const n=office.me?.near;if(!n)return;if(n.kind==='garden')return goGarden(true);if(n.kind==='agent')pick(n.id);else if(n.kind==='board')openNotes();else if(n.kind==='desk')aim('+');else if(n.kind==='arcade')openArcade();else if(n.kind==='mail')openMail();else if(n.kind==='turno')openArcade('turno');else Object.assign(office.pet,{glad:30,to:null,wait:40})}
 function drawMe(g,me){const x=Math.round(me.x)-4,y=Math.round(me.y)-13,k=MINE.piel[deco.piel],h=MINE.pelo[deco.pelo],t=MINE.traje[deco.traje],w=(me.step>>1)%2
  box(g,'#0003',x,y+12,8,2);box(g,h,x+1,y,6,3);box(g,k,x+1,y+2,6,4);box(g,h,me.left?x+6:x+1,y+2,1,3);const e=me.left?0:1;box(g,'#1d1722',x+2+e,y+3,1,2);box(g,'#1d1722',x+4+e,y+3,1,2)
  box(g,t,x+1,y+6,6,4);box(g,mix(t,'#1a1020',.25),x+1,y+9,6,1);box(g,k,x,y+6,1,3);box(g,k,x+7,y+6,1,3);box(g,'#33303c',x+2,y+10,1+(w?0:1),me.step&&w?2:3);box(g,'#33303c',x+5,y+10,1+(w?1:0),me.step&&!w?2:3)
  const hat=HATS[HATON];if(hat)paint(g,hat[0].map(r=>r.replace(/[^rwobpgsik.]/g,'b')),x+(hat[2]??2)-2,y-3,hat[1])}
-function placeMe(){const n=$('me'),me=office.me,to=me?.near;n.hidden=!to;if(!to)return;if(n.dataset.t!==to.text){n.dataset.t=to.text;n.replaceChildren(el('kbd','','E'),to.text)}
- const k=office.k,x=Math.min(office.floor.W*k-n.offsetWidth,Math.max(0,me.x*k-n.offsetWidth/2));n.style.transform=`translate(${Math.round(x)}px,${Math.round((me.y+4+office.floor.T)*k)}px)`}
+function placeMe(me=office.me,f=office.floor){const n=$('me'),to=me?.near;n.hidden=!to;if(!to)return;if(n.dataset.t!==to.text){n.dataset.t=to.text;n.replaceChildren(el('kbd','','E'),to.text)}
+ const k=office.k,x=Math.min(f.W*k-n.offsetWidth,Math.max(0,me.x*k-n.offsetWidth/2));n.style.transform=`translate(${Math.round(x)}px,${Math.round((me.y+4+f.T)*k)}px)`}
 const typing=e=>e.metaKey||e.ctrlKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)
 addEventListener('keydown',e=>{if(!office.on||office.pick||arcade.on||mail.on||notes.on||tree.on||easel.on||$('dialog').open||typing(e))return;const k=e.key.length===1?e.key.toLowerCase():e.key
  if(k==='Escape'&&panel.on)return closePanel();if(WAYS[k]){e.preventDefault();held.add(k);return}if(e.repeat)return
  if(k==='e'){e.preventDefault();act()}else if(k==='m'){e.preventDefault();openPanel('misiones')}else if(k==='r')openPanel('radar');else if(k==='b')openPanel('bitacora');else if(k==='n'&&data.apps?.length){e.preventDefault();aim('+')}else if(k==='Enter'&&(e.target===document.body||e.target===$('office'))){e.preventDefault();field.focus()}
- else if(/^[1-9]$/.test(k)&&data.agents[k-1]){e.preventDefault();aim(data.agents[k-1].id)}})
+ else if(/^[1-9]$/.test(k)&&!garden.on&&data.agents[k-1]){e.preventDefault();aim(data.agents[k-1].id)}})
 addEventListener('keyup',e=>{held.delete(e.key);held.delete(e.key.toLowerCase())});addEventListener('blur',()=>held.clear())
-function frame(){const g=$('canvas').getContext('2d'),minute=new Date().getMinutes();office.step++
+function frame(){office.step++;if(garden.on)return void(arcade.on||gardenFrame());const g=$('canvas').getContext('2d'),minute=new Date().getMinutes()
  if(minute!==office.minute){office.minute=minute;settle();drawRoom()}
  for(const[id,p]of office.people)if(!data.agents.some(a=>a.id===id)){p.node.remove();office.people.delete(id)}
  const all=data.agents.map(person);all.forEach(walk);const T=office.floor.T;g.setTransform(1,0,0,1,0,T);g.drawImage(office.room,0,-T)
@@ -327,6 +335,7 @@ function frame(){const g=$('canvas').getContext('2d'),minute=new Date().getMinut
 function fit(){const r=$('office').getBoundingClientRect(),d=devicePixelRatio,w=r.width*d,h=r.height*d,top=50*d,foot=dockTall()*d,size=(mw,mh)=>Math.max(1,Math.floor(Math.min(w/mw,(h-top-foot)/mh))),least=Math.floor(2*d);let a=size(280,200),b=size(176,238);if(Math.max(a,b)<least){a=Math.min(least,size(230,160));b=Math.min(least,size(150,170))}const wide=a>=b,k=Math.max(a,b)
  const W=Math.ceil(w/k),T=Math.ceil(top/k),F=Math.ceil(foot/k),use=Math.max(150,Math.ceil(h/k)-T-F),old=office.floor
  if(!old||old.W!==W||old.use!==use||old.T!==T||old.H!==use+F||old.mapa!==deco.mapa){office.floor=makeFloor(W,use,T,F,wide);office.room=board(W,T+use+F);office.dark=board(W,T+use+F);$('canvas').width=W;$('canvas').height=T+use+F;for(const p of office.people.values())p.node.remove();office.people.clear();office.pet=null;office.me=null}
+ if(garden.on&&(!garden.floor||garden.floor.W!==W||garden.floor.H!==use+F||garden.floor.T!==T))garden.floor=makeGarden(W,use,T,F)
  office.k=k/d;office.minute=-1;office.glow='';const s=$('scene'),{pitch}=office.floor;s.style.width=W*office.k+'px';s.style.height=(T+use+F)*office.k+'px'
  s.classList.toggle('tight',pitch*office.k<196);s.classList.toggle('tiny',pitch*office.k<142);for(const p of office.people.values())p.seen=null}
 const dockTall=()=>office.on?$('dock').offsetHeight+24:0
