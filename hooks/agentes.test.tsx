@@ -34,25 +34,27 @@ test('without a declared progress there is no percentage of the task', async ($,
   await ui.unmount()
 })
 
-test('/agentes opens the pane, and closes it when it is up', async ($, on) => {
-  let isUp = false
-  on('state.get', (_, e) => (e.key === 'snapshot' ? seen([agent]) : kept('open-1', [])))
-  // The reader never starts here: it would outlive the test.
-  on('session.usage', () => new Promise<never>(() => {}))
-  on('clock.sleep', () => ({ value: undefined }))
-  on('session.surfaces', () => ({ value: ['terminal'] }))
-  on('ui.panes', () => ({ value: isUp ? [{ id: 'agentes', title: 'Agentes', isPlaced: true, isShown: true, isFocused: false }] : [] }))
-  on('ui.open', () => { isUp = true; return { value: { isPlaced: true } } })
-  on('ui.close', () => { isUp = false; return { value: undefined } })
-  const run = () =>
-    $.command.run({
-      command: 'agentes', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: true, columns: 160 },
-    })
+for (const command of ['agentes', 'botville']) {
+  test(`/${command} opens the pane, and closes it when it is up`, async ($, on) => {
+    let isUp = false
+    on('state.get', (_, e) => (e.key === 'snapshot' ? seen([agent]) : kept('open-1', [])))
+    // The reader never starts here: it would outlive the test.
+    on('session.usage', () => new Promise<never>(() => {}))
+    on('clock.sleep', () => ({ value: undefined }))
+    on('session.surfaces', () => ({ value: ['terminal'] }))
+    on('ui.panes', () => ({ value: isUp ? [{ id: 'agentes', title: 'Agentes', isPlaced: true, isShown: true, isFocused: false }] : [] }))
+    on('ui.open', () => { isUp = true; return { value: { isPlaced: true } } })
+    on('ui.close', () => { isUp = false; return { value: undefined } })
+    const run = () =>
+      $.command.run({
+        command, args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: true, columns: 160 },
+      })
 
-  await run()
-  expect(isUp).toBe(true)
-  await run()
-  expect(isUp).toBe(false)
-  await run()
-  expect(isUp).toBe(true)
-})
+    await run()
+    expect(isUp).toBe(true)
+    await run()
+    expect(isUp).toBe(false)
+    await run()
+    expect(isUp).toBe(true)
+  })
+}

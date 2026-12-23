@@ -8,6 +8,8 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { Agent, Snapshot } from '../types'
 
 const PANE = 'agentes'
+// Two names for the same command.
+const COMMANDS = ['agentes', 'botville'] as const
 // The language of the panel, as the person set it in the mod's options.
 let isEnglish = false
 const L = (es: string, en: string) => (isEnglish ? en : es)
@@ -127,15 +129,30 @@ async function report($: EngineInterface) {
   return `${now.stopped ?? ''}${rows.join('\n')}\n\n${where} (${L('pantallas conectadas', 'connected screens')}: ${surfaces.join(', ') || L('ninguna', 'none')}). ${L('Como página', 'As a page')}: http://localhost:4777`
 }
 
+/** Opens the pane, or closes it when it is up. */
+async function toggle($: EngineInterface) {
+  // An open pane that waits undrawn is not one the person sees: that one is opened, not closed.
+  if ((await $.ui.panes()).some(pane => pane.id === PANE && pane.isPlaced)) {
+    await $.ui.close({ id: PANE })
+    return { text: L('Panel cerrado. Escribe /agentes para volver a abrirlo.', 'Panel closed. Type /agentes to open it again.'), isTextDisplayOnly: true }
+  }
+  const ready = start($)
+  await $.ui.open({ id: PANE, title: L('Agentes', 'Agents') })
+  await ready
+
+  return { text: await report($), isTextDisplayOnly: true }
+}
+
 export const register: Register = (on, options) => {
   lead = String(options.coordinador ?? '')
   isEnglish = /^en/i.test(String(options.idioma ?? '').trim())
 
   on('session.start', async ($, e, next) => {
-    await $.command.register({
-      name: 'agentes',
-      description: L('Abre o cierra el panel con lo que hace cada agente', 'Opens or closes the panel with what each agent is doing'),
-    })
+    for (const name of COMMANDS)
+      await $.command.register({
+        name,
+        description: L('Abre o cierra el panel con lo que hace cada agente', 'Opens or closes the panel with what each agent is doing'),
+      })
     await $.tool.register({
       name: 'estado',
       description: L('Lo que hace cada sesión local de Claude Code ahora: su tarea, su avance y su contexto', 'What each local Claude Code session is doing now: its task, its progress and its context'),
@@ -148,18 +165,7 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 
-  on('command.run', { command: 'agentes' }, async $ => {
-    // An open pane that waits undrawn is not one the person sees: that one is opened, not closed.
-    if ((await $.ui.panes()).some(pane => pane.id === PANE && pane.isPlaced)) {
-      await $.ui.close({ id: PANE })
-      return { text: L('Panel cerrado. Escribe /agentes para volver a abrirlo.', 'Panel closed. Type /agentes to open it again.'), isTextDisplayOnly: true }
-    }
-    const ready = start($)
-    await $.ui.open({ id: PANE, title: L('Agentes', 'Agents') })
-    await ready
-
-    return { text: await report($), isTextDisplayOnly: true }
-  })
+  for (const command of COMMANDS) on('command.run', { command }, async $ => toggle($))
 
   on('tool.run', { tool: 'mcp__agentes__estado' }, async $ => {
     await start($)
