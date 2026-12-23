@@ -246,8 +246,8 @@ const GAMES={
    s.light=i.held.has('fire')&&!s.cam&&s.power>0
    s.power=Math.max(0,s.power-(.005+(s.doorL?.016:0)+(s.doorR?.016:0)+(s.light?.03:0)+(s.cam?.008:0)))
    if(s.power<=0){Object.assign(s,{doorL:false,doorR:false,cam:false,light:false});if(++s.dark>=s.darkAt)caught(s,0);return}
-   // Each one moves when its turn comes and the dice say so; at a door it waits a moment, then goes in or back.
-   for(const[j,b]of s.bots.entries()){if(b.room>=4){if(--b.wait<=0){if(s[b.room===4?'doorL':'doorR']){b.room=b.room===4?2:3;b.cool=Math.round(rnd(120,220))}else return caught(s,j)}continue}
+   // Each one moves when its turn comes and the dice say so; at a door it waits a moment, then goes in or back to the stage.
+   for(const[j,b]of s.bots.entries()){if(b.room>=4){if(--b.wait<=0){if(s[b.room===4?'doorL':'doorR']){b.room=0;b.cool=Math.round(rnd(120,220))}else return caught(s,j)}continue}
     if(--b.cool>0)continue;b.cool=Math.round(rnd(90,170));if(s.cam&&s.view===b.room||rnd(0,20)>=b.agg)continue
     b.room=b.room===0?1:b.room===1?(j===0?2:j===1?3:Math.random()<.5?2:3):b.room===2?4:5;if(b.room>=4)b.wait=Math.round(rnd(75,135))}},
   draw(g,s,n){if(s.scare){box(g,'#1a0306',0,0,AW,AH);mascot(g,s.who,AW/2-54+Math.round(rnd(-4,4)),30+Math.round(rnd(-4,4)),12,null,'#ff5a4f');return}
