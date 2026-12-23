@@ -1,5 +1,5 @@
 // Going in and out of the office, and the one connection that keeps the page live.
-function show(on){held.clear();if(!on){closeArcade();closeMail()}if(!on&&office.pick)pick(null);if(!on&&panel.on)closePanel();if(on)office.scroll=atEnd()?null:log.scrollTop
+function show(on){held.clear();if(!on){closeArcade();closeMail();closeNotes()}if(!on&&office.pick)pick(null);if(!on&&panel.on)closePanel();if(on)office.scroll=atEnd()?null:log.scrollTop
  office.on=on;try{localStorage.setItem('inicio',on?'oficina':'lista')}catch{}$('shell').classList.toggle('in-office',on);dock.sig='';if(on)drawHud();$('toggle').textContent=L('Ir a la oficina','Go to the office');run()
  if(!on){log.scrollTop=office.scroll??log.scrollHeight;if(data)follow().catch(()=>{})}}
 $('toggle').onclick=()=>show(!office.on)

@@ -200,7 +200,7 @@ function drawRoom(){const{W,H,lane,xs,rug,plants}=office.floor,h=hourNow(),space
  box(g,'#3f6b73',4,L+10,8,40);box(g,'#558a93',12,L+12,14,36);box(g,'#467781',4,L+8,24,5);box(g,'#467781',4,L+46,24,5);box(g,'#467781',12,L+29,14,1)
  const r=W-26;box(g,'#6e4f36',r,L+10,22,34);box(g,'#8a6748',r,L+6,22,5);box(g,'#3a3a3e',r+5,L-6,12,13);box(g,'#e0544a',r+7,L-4,2,2);box(g,'#5b5b61',r+7,L+1,8,5);box(g,'#eceae4',r+9,L+3,3,3)
  if(XMAS)drawXmas(g);if(PARTY==='halloween')drawBunting(g,['#e07b28','#5b3a80','#2a2333']);if(PARTY==='cumple')drawBunting(g,BULBS)
- const wx=office.floor.board-6;box(g,'#6e4f36',wx,11,12,20);box(g,'#c99a62',wx+1,12,10,18);for(const[a,b,c]of[[2,14,'#fff6ec'],[7,13,'#ffe27a'],[3,20,'#9fdcf0'],[7,22,'#fff6ec']])box(g,c,wx+a,b,3,4)
+ const wx=office.floor.board-6;box(g,'#6e4f36',wx,11,12,20);box(g,'#c99a62',wx+1,12,10,18);const pinned=notes.list.slice(-4).map(n=>n.color);[[2,14,'#fff6ec'],[7,13,'#ffe27a'],[3,20,'#9fdcf0'],[7,22,'#fff6ec']].forEach(([a,b,c],i)=>{if(!notes.list.length||pinned[i])box(g,pinned[i]??c,wx+a,b,3,4)})
  for(const x of plants){if(PARTY!=='ninguna'&&Math.abs(x-office.floor.tree[0])<15)continue;const y=office.floor.use-3;box(g,'#b0603f',x-4,y-8,8,8);box(g,'#c9764f',x-5,y-9,10,2);for(const[a,b]of[[-6,-15],[-2,-19],[3,-16],[-4,-12],[1,-13]]){box(g,'#3f8a55',x+a,y+b,4,5);box(g,'#57ab6d',x+a+1,y+b,2,2)}}}
 function drawDesk(g,{x,y},a,busy){const D=mapNow().desk,own=Math.floor(luck(x,y)*5);box(g,D[0],x-20,y+5,40,8);box(g,D[1],x-19,y+5,38,6);box(g,D[2],x-21,y-1,42,6);box(g,D[3],x-21,y-1,42,1)
  if(!(a&&TOOLS[a.role].p.length)){if(own===0){box(g,'#b0603f',x+12,y-3,4,4);box(g,'#57ab6d',x+11,y-7,2,4);box(g,'#3f8a55',x+14,y-8,2,5)}if(own===1){box(g,'#a5353a',x+10,y-1,8,2);box(g,'#3f6fb5',x+11,y-3,7,2);box(g,'#ffd34d',x+10,y-5,7,2)}if(own===2){box(g,'#3a3644',x+13,y-6,1,7);box(g,'#3a3644',x+11,y,5,1);box(g,'#ffd34d',x+10,y-9,7,3);box(g,'#fff3c4',x+11,y-6,5,1)}if(own===3){box(g,'#6e4f36',x+11,y-6,7,7);box(g,'#8fc7ea',x+12,y-5,5,5);box(g,'#57ab6d',x+12,y-2,5,2)}}
@@ -260,12 +260,12 @@ function walkMe(){const me=office.me??={x:office.floor.W/2+14,y:office.floor.lan
  let dx=0,dy=0;for(const k of held){dx+=WAYS[k][0];dy+=WAYS[k][1]}
  if(dx||dy){const v=dx&&dy?2.1:3,x=me.x+Math.sign(dx)*v,y=me.y+Math.sign(dy)*v;if(!blocked(x,me.y))me.x=x;if(!blocked(me.x,y))me.y=y;if(dx)me.left=dx<0;me.step++}else me.step=0
  const far=(x,y)=>Math.hypot(me.x-x,(me.y-y)*.9),close=[...office.people].map(([id,p])=>({d:far(p.x,p.y),kind:'agent',id,text:L('Hablar con ','Talk to ')+p.seen.name,x:p.x,y:p.y}))
- close.push({d:far(office.floor.board,56)-4,kind:'board',text:L('Ver las misiones','See the missions')});if(office.pet)close.push({d:far(office.pet.x,office.pet.y)+6,kind:'pet',text:L('Acariciar','Pet it')})
+ close.push({d:far(office.floor.board,56)-4,kind:'board',text:L('Ver el tablero','See the board')});if(office.pet)close.push({d:far(office.pet.x,office.pet.y)+6,kind:'pet',text:L('Acariciar','Pet it')})
  for(const e of office.floor.extras)if(e.kind==='juegos')for(const a of[-9,9])close.push({d:far(e.x+a,e.y+2),kind:'arcade',text:L('Jugar en el arcade','Play the arcade')})
  for(const e of office.floor.extras)if(e.kind==='mesa')close.push({d:far(e.x,e.y+2),kind:'mail',text:unreadMail()?L('Leer el buzón · hay novedades','Read the mailbox · something new'):L('Abrir el buzón','Open the mailbox')})
  office.floor.desks.forEach((d,i)=>{if(i>=data.agents.length&&data.apps?.length)close.push({d:far(d.x,d.y+16)+8,kind:'desk',text:L('Contratar un agente','Hire an agent')})})
  const best=close.sort((a,b)=>a.d-b.d)[0];me.near=best&&best.d<26?best:null}
-function act(){const n=office.me?.near;if(!n)return;if(n.kind==='agent')pick(n.id);else if(n.kind==='board')openPanel('misiones');else if(n.kind==='desk')aim('+');else if(n.kind==='arcade')openArcade();else if(n.kind==='mail')openMail();else Object.assign(office.pet,{glad:30,to:null,wait:40})}
+function act(){const n=office.me?.near;if(!n)return;if(n.kind==='agent')pick(n.id);else if(n.kind==='board')openNotes();else if(n.kind==='desk')aim('+');else if(n.kind==='arcade')openArcade();else if(n.kind==='mail')openMail();else Object.assign(office.pet,{glad:30,to:null,wait:40})}
 function drawMe(g,me){const x=Math.round(me.x)-4,y=Math.round(me.y)-13,k=MINE.piel[deco.piel],h=MINE.pelo[deco.pelo],t=MINE.traje[deco.traje],w=(me.step>>1)%2
  box(g,'#0003',x,y+12,8,2);box(g,h,x+1,y,6,3);box(g,k,x+1,y+2,6,4);box(g,h,me.left?x+6:x+1,y+2,1,3);const e=me.left?0:1;box(g,'#1d1722',x+2+e,y+3,1,2);box(g,'#1d1722',x+4+e,y+3,1,2)
  box(g,t,x+1,y+6,6,4);box(g,mix(t,'#1a1020',.25),x+1,y+9,6,1);box(g,k,x,y+6,1,3);box(g,k,x+7,y+6,1,3);box(g,'#33303c',x+2,y+10,1+(w?0:1),me.step&&w?2:3);box(g,'#33303c',x+5,y+10,1+(w?1:0),me.step&&!w?2:3)
@@ -273,7 +273,7 @@ function drawMe(g,me){const x=Math.round(me.x)-4,y=Math.round(me.y)-13,k=MINE.pi
 function placeMe(){const n=$('me'),me=office.me,to=me?.near;n.hidden=!to;if(!to)return;if(n.dataset.t!==to.text){n.dataset.t=to.text;n.replaceChildren(el('kbd','','E'),to.text)}
  const k=office.k,x=Math.min(office.floor.W*k-n.offsetWidth,Math.max(0,me.x*k-n.offsetWidth/2));n.style.transform=`translate(${Math.round(x)}px,${Math.round((me.y+4+office.floor.T)*k)}px)`}
 const typing=e=>e.metaKey||e.ctrlKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)
-addEventListener('keydown',e=>{if(!office.on||office.pick||arcade.on||mail.on||$('dialog').open||typing(e))return;const k=e.key.length===1?e.key.toLowerCase():e.key
+addEventListener('keydown',e=>{if(!office.on||office.pick||arcade.on||mail.on||notes.on||$('dialog').open||typing(e))return;const k=e.key.length===1?e.key.toLowerCase():e.key
  if(k==='Escape'&&panel.on)return closePanel();if(WAYS[k]){e.preventDefault();held.add(k);return}if(e.repeat)return
  if(k==='e'){e.preventDefault();act()}else if(k==='m'){e.preventDefault();openPanel('misiones')}else if(k==='r')openPanel('radar');else if(k==='b')openPanel('bitacora');else if(k==='n'&&data.apps?.length){e.preventDefault();aim('+')}else if(k==='Enter'&&(e.target===document.body||e.target===$('office'))){e.preventDefault();field.focus()}
  else if(/^[1-9]$/.test(k)&&data.agents[k-1]){e.preventDefault();aim(data.agents[k-1].id)}})

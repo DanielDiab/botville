@@ -1,6 +1,9 @@
 // The mailbox on the office's table: what is new in the page, and a guide to all of it. Each entry can be tried
 // from here. What was last read is kept in this browser; until then the table shows a «!».
 const NEWS=[
+ {id:'tablero',at:'2026-12-22',icon:'tablero',title:L('Tablero de notas','Notes board'),
+  items:[L('El tablero de la pared de la oficina se abre con un clic o con E: pon notas de colores, escríbelas, muévelas y quítalas.','The board on the office wall opens with a click or E: pin coloured notes, write on them, move them and take them off.')],
+  act:[L('Abrir el tablero','Open the board'),()=>openNotes()]},
  {id:'buzon',at:'2026-12-22',icon:'correo',title:L('Buzón, ficha ampliable y firma','Mailbox, wider card and signature'),
   items:[L('Este buzón: las novedades de la página y una guía de todo lo que se puede hacer.','This mailbox: what is new in the page and a guide to everything it does.'),
    L('El cuadro de la ficha de un agente se amplía arrastrando su borde izquierdo; doble clic para alternar.','An agent card\'s box widens by dragging its left edge; double click to switch.'),
@@ -25,6 +28,7 @@ const GUIDE=[
  ['todos',L('Los agentes','The agents'),L('Los que trabajan se sientan en su escritorio, los libres pasean y los que te necesitan levantan un «!». Los que llevan horas libres se duermen.','Those working sit at their desk, free ones wander and those who need you raise a «!». Those free for hours fall asleep.')],
  ['correo',L('Hablar con un agente','Talking to an agent'),L('Acércate y pulsa E, haz clic en él o pulsa su número. Su ficha tiene la charla, su estado y su ropa.','Walk up and press E, click it or press its number. Its card has the chat, its state and its clothes.'),'E · 1–9',()=>data.agents[0]&&pick(data.agents[0].id)],
  ['enviar',L('La barra de mando','The command bar'),L('Elige a quién, escribe y pulsa Enter. Si está ocupado, el mensaje espera en su cola. ＋ crea un agente con la tarea que escribas; los dos robots escriben a todos los libres.','Pick who, write and press Enter. If busy, the message waits in its queue. ＋ creates an agent with the task you write; the two robots write to everyone free.'),'Enter · N',()=>field.focus()],
+ ['tablero',L('Tablero de notas','Notes board'),L('El tablero de la pared: notas de colores que escribes, mueves por su borde de arriba y quitas con su ×.','The wall board: coloured notes you write, move by their top edge and take off with their ×.'),'E',()=>openNotes()],
  ['misiones',L('Misiones','Missions'),L('Un tablero de tareas para repartir, de pendiente a revisada.','A board of tasks to hand out, from pending to reviewed.'),'M',()=>openPanel('misiones')],
  ['radar',L('Radar','Radar'),L('Quién te espera, quién se queda sin contexto, quién parece atascado y quiénes comparten carpeta.','Who is waiting for you, who is running out of context, who seems stuck and who shares a folder.'),'R',()=>openPanel('radar')],
  ['bitacora',L('Bitácora','Log'),L('Lo que pasa en la oficina: quién termina, quién te necesita, quién sube de nivel.','What happens at the office: who finishes, who needs you, who levels up.'),'B',()=>openPanel('bitacora')],
