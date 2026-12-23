@@ -45,7 +45,7 @@ claude plugin marketplace remove mod-agentes
 ## Usar
 
 1. Escribe `/botville` (o `/agentes`) en **una** de tus sesiones. Esa sesión lee a las demás; las otras no gastan nada.
-2. Se abre el panel. La página está en <http://localhost:4777>.
+2. Se abre el panel. La página está en [http://localhost:4777](http://localhost:4777).
 3. `/agentes` otra vez cierra el panel. La página sigue viva mientras lo esté esa sesión.
 
 ## En la oficina
@@ -65,16 +65,16 @@ claude plugin marketplace remove mod-agentes
 
 ## Ghostty y VS Code
 
-| | Ghostty | VS Code (extensión de Claude Code) |
-|---|---|---|
-| Ver su tarea, su avance y su conversación | Sí | Sí |
-| Abrir su sesión | Sí, su terminal exacta | Sí, la ventana de la carpeta y después la conversación |
-| Escribirle | Sí, se envía solo | Solo si está libre: el texto queda escrito y tú pulsas Enter |
-| Cola de mensajes | Sí, hasta 20 por agente, mientras siga abierta la sesión que mantiene la página | No |
-| Pararlo | Sí, mientras trabaja | No |
-| Compactar su contexto | Sí, cuando está libre | No |
-| Crear un agente | Sí, empieza con su tarea | Sí, la tarea queda escrita y tú pulsas Enter |
-| Cerrarlo | Sí, salvo la sesión que mantiene la página | Sí, salvo la sesión que mantiene la página |
+|                                            | Ghostty                                                                            | VS Code (extensión de Claude Code)                            |
+| ------------------------------------------ | ---------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Ver su tarea, su avance y su conversación | Sí                                                                                | Sí                                                            |
+| Abrir su sesión                           | Sí, su terminal exacta                                                            | Sí, la ventana de la carpeta y después la conversación      |
+| Escribirle                                 | Sí, se envía solo                                                                | Solo si está libre: el texto queda escrito y tú pulsas Enter |
+| Cola de mensajes                           | Sí, hasta 20 por agente, mientras siga abierta la sesión que mantiene la página | No                                                             |
+| Pararlo                                    | Sí, mientras trabaja                                                              | No                                                             |
+| Compactar su contexto                      | Sí, cuando está libre                                                            | No                                                             |
+| Crear un agente                            | Sí, empieza con su tarea                                                          | Sí, la tarea queda escrita y tú pulsas Enter                 |
+| Cerrarlo                                   | Sí, salvo la sesión que mantiene la página                                      | Sí, salvo la sesión que mantiene la página                  |
 
 Un `claude` abierto en la terminal integrada de VS Code se puede ver y cerrar, y se puede abrir su ventana, pero no escribirle.
 
@@ -83,7 +83,7 @@ Un `claude` abierto en la terminal integrada de VS Code se puede ver y cerrar, y
 - **Avance:** el porcentaje sale solo si el agente lo declara. Pon esto en tu `~/.claude/CLAUDE.md`:
 
   > En tareas de varios pasos, declara tu avance al terminar cada uno con un comando de Bash: `: avance 2/5 nombre del paso`.
-
+  >
 - **Coordinador:** si una sesión reparte trabajo a las demás, escribe su nombre exacto en la opción «Sesión coordinadora» del mod. Los títulos de las tareas saldrán de sus mensajes. Sin ella, salen de lo que tú escribes a cada agente. Un mensaje suyo que empiece por «Aviso:» no cambia la tarea.
 - **Nombres:** el dibujo de cada robot depende del nombre de la sesión (`dev`, `design`, `spec`, `backend`, `review`, `qa`…).
 - Los puestos dependen del tamaño de la ventana: con más agentes, los que sobran pasean aunque trabajen.
@@ -94,7 +94,7 @@ Lee los archivos de Claude Code de tu equipo (`~/.claude`), no escribe en ellos 
 
 ## Autor
 
-Hecho por [Daniel Diab](https://danieldiab.github.io/).
+Hecho por [Daniel Diab](https://danieldiab.github.io/) y [Jeronimo Lopez](https://github.com/Jeringa5).
 
 Licencia [MIT](LICENSE): puedes usarlo y modificarlo si conservas el aviso de autoría.
 
