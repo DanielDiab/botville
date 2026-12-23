@@ -168,3 +168,26 @@ dialog{overflow:visible;padding:0}.hero{margin:0}.hero,#card .tabs,#panel .tabs{
 #tablero .foot{display:flex;justify-content:space-between;align-items:center;padding:0 6px 5px}#tablero .dot2,#tablero .x2{all:unset;cursor:pointer;display:grid;place-items:center;width:18px;height:18px;font:700 14px ui-monospace,Menlo,monospace;color:#2b2420;opacity:.45}#tablero .dot2::before{content:'';width:10px;height:10px;background:color-mix(in srgb,var(--n) 65%,#000)}
 #tablero .note:hover .dot2,#tablero .note:hover .x2,#tablero .note:focus-within .dot2,#tablero .note:focus-within .x2{opacity:1}#tablero .dot2:focus-visible,#tablero .x2:focus-visible{outline:2px solid #2b2420}
 @media(max-width:860px){#tablero{padding:10px}#tablero .note{width:min(150px,42%);height:130px}}
+
+#pisos{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:2;display:flex;flex-direction:column;align-items:center;max-width:min(44vw,320px)}
+#pisos button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:7px;font:600 12.5px ui-monospace,Menlo,monospace;letter-spacing:-.02em;color:#fff6ec;white-space:nowrap}
+#pisos button:focus-visible{outline:2px solid #e2926a;outline-offset:2px}
+#pisos .head{max-width:100%;padding:6px 11px;border:2px solid var(--ink);border-radius:10px;background:#2a2238;box-shadow:inset 0 0 0 1px #6d5894,0 3px 0 #0006}
+#pisos .head:hover,#pisos .head[aria-expanded=true]{background:#4a3b68}
+#pisos .head span,#pisos .menu span{overflow:hidden;text-overflow:ellipsis}
+#pisos .head .px{width:14px;height:14px;flex:none}
+#pisos b{flex:none;min-width:18px;padding:0 5px;border-radius:9px;background:#ffffff26;font-size:11.5px;text-align:center}
+#pisos i{font-style:normal;opacity:.7}
+#pisos .menu{margin-top:6px;min-width:100%;max-height:min(60vh,360px);overflow:auto;padding:4px;border:2px solid var(--ink);border-radius:10px;background:#1b1626;box-shadow:inset 0 0 0 1px #6d5894,0 10px 30px #000a;animation:fade .15s}
+#pisos .menu[hidden]{display:none}
+#pisos .menu button{width:100%;justify-content:space-between;padding:7px 10px;border-radius:6px}
+#pisos .menu button:hover,#pisos .menu button:focus-visible{background:#3a2c50}
+#pisos .menu button.on{color:var(--gold);background:#2a2238}
+#lift{position:fixed;inset:0;z-index:9;pointer-events:none}
+#lift canvas{display:block;width:100vw;height:100vh;image-rendering:pixelated}
+#lift .sign{position:absolute;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;max-width:80vw;padding:5px 14px;border:2px solid #5a6273;border-radius:4px;background:#0d0a08;color:#ffb347;font:700 17px ui-monospace,Menlo,monospace;text-shadow:0 0 6px #ff8a00aa;white-space:nowrap;overflow:hidden}
+#lift .sign span{overflow:hidden;text-overflow:ellipsis}
+#lift .sign i{font-style:normal}
+#lift .sign.moving i{animation:liftblink .4s steps(2) infinite}
+@keyframes liftblink{50%{opacity:.2}}
+@media (max-width:700px){#pisos{top:52px;max-width:70vw}}

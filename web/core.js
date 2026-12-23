@@ -45,7 +45,7 @@ function robot(a,where){const c=hue(a),key=where+a.role+c+worn(a),ns='http://www
  robots.set(key,s);return s}
 // What each agent wears, kept in this browser by its session: a conversation opened again finds its clothes.
 let looks={}
-const hue=a=>looks[a.id]?.color??HUES[data.agents.findIndex(b=>b.id===a.id)%HUES.length]
+const hue=a=>looks[a.id]?.color??HUES[(data.all??data.agents).findIndex(b=>b.id===a.id)%HUES.length]
 const worn=a=>JSON.stringify(looks[a.id]??0)
 // What shows an agent is built once and then only its texts change: Safari is slow to let go of removed nodes, and
 // drawing them again at each step grew this page to 1 GB in a day. `u` holds what puts a new state in place.
@@ -81,7 +81,7 @@ function drawList(){const focus=document.activeElement?.dataset?.id
  const out=data.repos.map(r=>line(JSON.stringify(r),()=>el('div','repo',el('span','',el('span','mut',r.name+' '),el('b','',r.branch)),el('span',r.changes?'warn':'ok',r.changes?r.changes+L(' sin commit',' uncommitted'):'limpio'))))
  for(const[g,title]of[['needs',L('Te necesitan','Need you')],['running',L('En marcha','Working')],['idle',L('Libres','Free')]]){const of=data.agents.filter(a=>group(a)===g).sort((a,b)=>b.since-a.since);if(of.length)out.push(line(title+of.length,()=>el('h2','',`${title} · ${of.length}`)),...of.map(kept))}
  place($('list'),out);if(focus&&document.activeElement?.dataset?.id!==focus)document.querySelector(`[data-id="${CSS.escape(focus)}"]`)?.focus()
- const n=data.agents.filter(a=>group(a)==='needs').length;document.title=(n?`(${n}) `:'')+L('Agentes','Agents')}
+ const n=(data.all??data.agents).filter(a=>group(a)==='needs').length;document.title=(n?`(${n}) `:'')+L('Agentes','Agents')}
 // Brings the session's own terminal or window to the front: the person writes there, as themselves.
 function jump(u,id){const b=showIf(u,el('button','btn go',L('Ir a la sesión','Go to session')),a=>a.place);b.type='button';b.title=L('Trae al frente su terminal o su ventana de VS Code','Brings its terminal or VS Code window to the front')
  b.onclick=async()=>{b.disabled=true;b.textContent=L('Abriendo…','Opening…');let said=L('Ir a la sesión','Go to session');try{const r=await fetch('/focus?'+new URLSearchParams({id}),{method:'POST',headers:{'X-Agentes':'1'}});if(!r.ok)throw 0}catch{said=L('No se pudo abrir','Could not open')}

@@ -237,7 +237,7 @@ class Session:
         return {
             'id': sid, 'name': info.get('name') or os.path.basename(info.get('cwd', '')) or sid[:8],
             'isSelf': sid == SELF, 'status': info.get('status') or 'busy',
-            'since': (info.get('statusUpdatedAt') or 0) / 1000, 'cwd': info.get('cwd', ''),
+            'since': (info.get('statusUpdatedAt') or 0) / 1000, 'cwd': info.get('cwd', ''), 'repo': repo_of(info.get('cwd', '')),
             'task': self.task and {k: self.task[k] for k in ('title', 'at', 'by')},
             'mark': self.mark, 'act': self.act, 'said': self.said, 'ctx': self.ctx, 'model': self.model,
             'tokens': sum(self.tokens.values()), 'files': [os.path.basename(f) for f in self.files][-6:],
@@ -279,6 +279,20 @@ def status(cwd):
         return None
     head, *changes = out.stdout.splitlines()
     return {'name': os.path.basename(cwd), 'branch': head[3:].split('...')[0], 'changes': len(changes)}
+
+
+roots = {}
+
+
+def repo_of(cwd):
+    """The repository a folder belongs to, the same for all its worktrees; outside git, the folder itself."""
+    if cwd and cwd not in roots:
+        try:
+            out = subprocess.run(['git', '-C', cwd, 'rev-parse', '--path-format=absolute', '--git-common-dir'], capture_output=True, text=True, timeout=5)
+            roots[cwd] = os.path.dirname(out.stdout.strip().rstrip('/')) if out.returncode == 0 else cwd
+        except (OSError, subprocess.SubprocessError):
+            roots[cwd] = cwd
+    return roots.get(cwd, '')
 
 
 def locate(info):

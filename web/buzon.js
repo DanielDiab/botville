@@ -1,6 +1,8 @@
 // The mailbox on the office's table: what is new in the page, and a guide to all of it. Each entry can be tried
 // from here. What was last read is kept in this browser; until then the table shows a «!».
 const NEWS=[
+ {id:'pisos',at:'2026-12-23',icon:'ascensor',title:L('Un piso por repositorio','A floor for each repository'),
+  items:[L('Arriba, al centro de la oficina, eliges qué repositorio ver: todos, o solo los agentes que viven en uno. Cambiar de piso se hace en ascensor.','At the top of the office, in the middle, you choose which repository to see: all of them, or only the agents living in one. Changing floors takes the lift.')]},
  {id:'pizzeria',at:'2026-12-22',icon:'luna',title:L('Pizzería nocturna','Night pizzeria'),
   items:[L('Un mapa nuevo: una pizzería con su escenario, sus mascotas robot y una mesa de vigilancia que solo existe ahí. Dicen que de noche se oyen pasos.','A new map: a pizzeria with its stage, its robot mascots and a security desk found nowhere else. They say there are footsteps at night.'),
    L('La Oficina estrena fotocopiadora y dispensador de agua.','The Office gets a copier and a water cooler.')],
