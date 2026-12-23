@@ -10,12 +10,13 @@
 <body><div id="shell">
 <aside aria-label="Agentes"><header><h1>Agentes</h1><span id="live" role="status">Leyendo…</span></header><button class="btn" id="hire" type="button" hidden>＋ Nuevo agente</button><button class="btn" id="tidy" type="button" hidden></button><div id="quick"><button class="btn" id="toggle" type="button">Ir a la oficina</button><button class="btn" id="alerts" type="button" aria-pressed="false">Avisos: apagados</button></div><div id="list"></div></aside>
 <section aria-label="Conversación"><div id="head"></div><div id="log" tabindex="0"><button class="btn" id="older" type="button" hidden>Cargar anteriores</button><div id="items"></div></div><div id="reply"></div></section>
-<div id="office"><div id="scene"><canvas id="canvas" role="img" aria-label="Oficina con los agentes"></canvas><div id="tags"></div><div id="me" hidden></div></div><div id="hud"></div><p id="firma"><span>Hecho por </span><a href="https://danieldiab.github.io/" target="_blank" rel="noopener">Daniel Diab</a> &amp; <a href="https://www.linkedin.com/in/jeronimo-lopez-852b20297/" target="_blank" rel="noopener">Jeronimo Lopez</a></p><div id="hint">WASD caminar   E hablar   Enter escribir</div><div id="dock" role="region" aria-label="Barra de mando"></div><div id="panel" role="region" aria-label="Centro de mando" hidden></div><div id="card" role="dialog" aria-label="Ficha del agente" hidden></div><div id="arcade" role="dialog" aria-modal="true" aria-label="Arcade" hidden></div></div>
+<div id="office"><div id="scene"><canvas id="canvas" role="img" aria-label="Oficina con los agentes"></canvas><div id="tags"></div><div id="me" hidden></div></div><div id="hud"></div><p id="firma"><span>Hecho por </span><a href="https://danieldiab.github.io/" target="_blank" rel="noopener">Daniel Diab</a> &amp; <a href="https://www.linkedin.com/in/jeronimo-lopez-852b20297/" target="_blank" rel="noopener">Jeronimo Lopez</a></p><div id="hint">WASD caminar   E hablar   Enter escribir</div><div id="dock" role="region" aria-label="Barra de mando"></div><div id="panel" role="region" aria-label="Centro de mando" hidden></div><div id="card" role="dialog" aria-label="Ficha del agente" hidden></div><div id="arcade" role="dialog" aria-modal="true" aria-label="Arcade" hidden></div><div id="buzon" role="dialog" aria-modal="true" aria-label="Buzón" hidden></div></div>
 </div><button class="btn" id="down" type="button" hidden>Ir a lo último ↓</button><dialog id="dialog"></dialog><div id="toast" role="status" hidden></div>
 <script nonce="__NONCE__">
 /*@include core.js*/
 /*@include office.js*/
 /*@include panels.js*/
 /*@include arcade.js*/
+/*@include buzon.js*/
 /*@include start.js*/
 </script></body></html>

@@ -1,0 +1,52 @@
+// The mailbox on the office's table: what is new in the page, and a guide to all of it. Each entry can be tried
+// from here. What was last read is kept in this browser; until then the table shows a «!».
+const NEWS=[
+ {id:'buzon',at:'2026-12-22',icon:'correo',title:L('Buzón, ficha ampliable y firma','Mailbox, wider card and signature'),
+  items:[L('Este buzón: las novedades de la página y una guía de todo lo que se puede hacer.','This mailbox: what is new in the page and a guide to everything it does.'),
+   L('El cuadro de la ficha de un agente se amplía arrastrando su borde izquierdo; doble clic para alternar.','An agent card\'s box widens by dragging its left edge; double click to switch.'),
+   L('La firma de la oficina lleva a sus dos autores.','The office signature links to both of its authors.')]},
+ {id:'premios',at:'2026-12-22',icon:'logros',title:L('Logros y premios del arcade','Arcade feats and prizes'),
+  items:[L('18 logros nuevos. Casi todos desbloquean algo: mascotas, gorros, ropa, vistas, paredes, pisos, alfombras y dos mapas.','18 new feats. Nearly all unlock something: pets, hats, clothes, views, walls, floors, rugs and two maps.'),
+   L('Lo bloqueado se ve en Decorar y en Ropa, con lo que pide.','What is locked shows in Decorate and Clothes, with what it asks for.')],
+  act:[L('Ver los logros','See the feats'),()=>openPanel('logros')]},
+ {id:'arcade',at:'2026-12-22',icon:'arcade',title:L('Arcade: 7 juegos','Arcade: 7 games'),
+  items:[L('Las máquinas de la oficina se juegan: Hélice, Serpiente, Caza de bugs, Rompemuros, Cruce, Bloques y Laberinto.','The office machines can be played: Propeller, Snake, Bug Hunt, Brick Breaker, Crossing, Blocks and Maze.'),
+   L('Cada juego guarda su récord.','Each game keeps its record.')],
+  act:[L('Jugar','Play'),()=>openArcade()]},
+ {id:'botville',at:'2026-12-22',icon:'lista',title:L('/botville','/botville'),
+  items:[L('La página también se abre escribiendo /botville en una sesión, además de /agentes.','The page also opens with /botville in a session, besides /agentes.')]},
+ {id:'idiomas',at:'2026-12-22',icon:'bandera',title:L('Inglés y español','English and Spanish'),
+  items:[L('Toda la página en los dos idiomas; el cambio está arriba a la derecha.','The whole page in both languages; the switch is at the top right.'),
+   L('La oficina cabe también en ventanas pequeñas.','The office also fits small windows.')]},
+ {id:'inicio',at:'2026-12-22',icon:'estrella',title:L('Botville','Botville'),
+  items:[L('Tus sesiones de Claude Code en una oficina en pixel art: ver, escribir, crear, parar y cerrar agentes desde una sola página.','Your Claude Code sessions in a pixel-art office: see, message, create, stop and close agents from one page.')]}]
+// Everything the page does, with how to get there.
+const GUIDE=[
+ ['todos',L('Los agentes','The agents'),L('Los que trabajan se sientan en su escritorio, los libres pasean y los que te necesitan levantan un «!». Los que llevan horas libres se duermen.','Those working sit at their desk, free ones wander and those who need you raise a «!». Those free for hours fall asleep.')],
+ ['correo',L('Hablar con un agente','Talking to an agent'),L('Acércate y pulsa E, haz clic en él o pulsa su número. Su ficha tiene la charla, su estado y su ropa.','Walk up and press E, click it or press its number. Its card has the chat, its state and its clothes.'),'E · 1–9',()=>data.agents[0]&&pick(data.agents[0].id)],
+ ['enviar',L('La barra de mando','The command bar'),L('Elige a quién, escribe y pulsa Enter. Si está ocupado, el mensaje espera en su cola. ＋ crea un agente con la tarea que escribas; los dos robots escriben a todos los libres.','Pick who, write and press Enter. If busy, the message waits in its queue. ＋ creates an agent with the task you write; the two robots write to everyone free.'),'Enter · N',()=>field.focus()],
+ ['misiones',L('Misiones','Missions'),L('Un tablero de tareas para repartir, de pendiente a revisada.','A board of tasks to hand out, from pending to reviewed.'),'M',()=>openPanel('misiones')],
+ ['radar',L('Radar','Radar'),L('Quién te espera, quién se queda sin contexto, quién parece atascado y quiénes comparten carpeta.','Who is waiting for you, who is running out of context, who seems stuck and who shares a folder.'),'R',()=>openPanel('radar')],
+ ['bitacora',L('Bitácora','Log'),L('Lo que pasa en la oficina: quién termina, quién te necesita, quién sube de nivel.','What happens at the office: who finishes, who needs you, who levels up.'),'B',()=>openPanel('bitacora')],
+ ['logros',L('Logros','Feats'),L('Metas de la oficina y del arcade; muchas desbloquean premios.','Goals for the office and the arcade; many unlock prizes.'),'',()=>openPanel('logros')],
+ ['decorar',L('Decorar','Decorate'),L('Mapas, ambientes, vista, hora, clima, paredes, piso, alfombra, fiestas, mascota y tu propio personaje.','Maps, moods, view, time, weather, walls, floor, rug, parties, pet and your own character.'),'',()=>openPanel('decorar')],
+ ['camisa',L('Ropa de los robots','Robot clothes'),L('En la ficha de cada agente: sombrero, ropa, cara, algo en la mano, color y un apodo.','In each agent\'s card: hat, clothes, face, something in hand, colour and a nickname.')],
+ ['arcade',L('Arcade','Arcade'),L('Las máquinas de la oficina tienen 7 juegos; sus récords ganan logros y premios.','The office machines hold 7 games; their records win feats and prizes.'),'E',()=>openArcade()],
+ ['avisos',L('Avisos','Alerts'),L('Un sonido y una notificación cuando un agente te necesita o termina. Se encienden en la barra lateral.','A sound and a notification when an agent needs you or finishes. Turn them on in the sidebar.')],
+ ['lista',L('Atajos','Shortcuts'),L('WASD caminar · E usar lo que está cerca · Enter escribir · M misiones · R radar · B bitácora · N nuevo agente · 1–9 elegir agente · Esc cerrar.','WASD walk · E use what is near · Enter write · M missions · R radar · B log · N new agent · 1–9 pick an agent · Esc close.')]]
+const mail={on:false,tab:'novedades'},readMail=()=>stored('buzon',null)
+const unreadMail=()=>{const at=NEWS.findIndex(n=>n.id===readMail());return at<0?NEWS.length:at}
+function onMail(e){if(!office.floor)return false;const r=$('canvas').getBoundingClientRect(),x=(e.clientX-r.left)/office.k,y=(e.clientY-r.top)/office.k-office.floor.T;return office.floor.extras.some(m=>m.kind==='mesa'&&Math.abs(m.x-x)<=22&&y>=m.y-24&&y<=m.y+1)}
+// An envelope on the table, and over it a «!» that bobs while something is unread.
+function drawEnvelope(g,x,y){box(g,'#f4f2ec',x-15,y-15,9,6);box(g,'#c9c2b4',x-14,y-14,1,1);box(g,'#c9c2b4',x-13,y-13,1,1);box(g,'#c9c2b4',x-12,y-12,3,1);box(g,'#c9c2b4',x-9,y-13,1,1);box(g,'#c9c2b4',x-8,y-14,1,1)
+ if(!unreadMail())return;const up=calm.matches?0:(office.step>>3)%2;box(g,'#17151c',x-14,y-26-up,7,9);box(g,'#e0544a',x-13,y-26-up,5,9);box(g,'#e0544a',x-14,y-25-up,7,7);box(g,'#ffffff',x-11,y-24-up,1,4);box(g,'#ffffff',x-11,y-19-up,1,1)}
+function openMail(tab){if(office.pick)pick(null);if(panel.on)closePanel();closeArcade();held.clear();mail.on=true;mail.tab=tab??(unreadMail()?'novedades':mail.tab);drawMailbox();$('buzon').hidden=false;$('buzon').querySelector('.tabs [aria-pressed=true]')?.focus()}
+function closeMail(){if(!mail.on)return;mail.on=false;$('buzon').hidden=true;$('buzon').replaceChildren();document.activeElement?.blur()}
+// Going somewhere from the mailbox closes it first.
+const fromMail=f=>()=>{closeMail();f()}
+function drawMailbox(){const fresh=unreadMail(),bar=el('div','tabs chips'),x=button('×','x',closeMail),page=el('div','page');x.setAttribute('aria-label',L('Cerrar','Close'))
+ tabs(bar,[['novedades',L('Novedades','What\'s new')+(fresh?` · ${fresh}`:'')],['guia',L('Guía','Guide')]],mail.tab,k=>{mail.tab=k;drawMailbox();$('buzon').querySelector('.tabs [aria-pressed=true]')?.focus()})
+ if(mail.tab==='novedades'){page.append(...NEWS.map((n,i)=>el('div','quest letter',px(n.icon),el('div','',el('div','head',el('b','',n.title),i<fresh?el('span','new',L('Nuevo','New')):null,el('time','',n.at)),el('ul','',...n.items.map(t=>el('li','',t))),n.act?el('div','acts',button(n.act[0],'warm',fromMail(n.act[1]))):null))));store('buzon',NEWS[0].id)}
+ else page.append(...GUIDE.map(([icon,title,text,keys,go])=>el('div','quest letter',px(icon),el('div','',el('div','head',el('b','',title),keys?el('kbd','',keys):null),el('p','',text),go?el('div','acts',button(L('Ir','Go'),'',fromMail(go))):null))))
+ $('buzon').replaceChildren(el('div','fr box',el('div','top',el('h2','',L('Buzón','Mailbox')),x),bar,page))}
+addEventListener('keydown',e=>{if(mail.on&&e.key==='Escape'){e.preventDefault();closeMail()}})

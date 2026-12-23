@@ -139,7 +139,7 @@ function drawExtra(g,e){const n=calm.matches?0:office.step,{x,y}=e;if(e.kind==='
  if(k==='flores'){box(g,'#6f4d31',x-22,y-8,44,8);box(g,'#8a6340',x-22,y-8,44,2);box(g,'#4a3020',x-20,y-10,40,2);for(let i=0;i<10;i++){const a=x-19+i*4,h=6+Math.floor(luck(i,8)*8),w=calm.matches?0:Math.round(Math.sin(n/10+i));box(g,'#3f8a55',a+1,y-10-h,1,h);box(g,BULBS[i%5],a+w,y-13-h,3,3);box(g,'#fff6c9',a+1+w,y-12-h,1,1)}return}
  if(k==='holo'){box(g,'#22262f',x-18,y-8,36,8);box(g,'#5a6273',x-20,y-11,40,4);box(g,'#7fe3ff',x-15,y-10,30,1);g.globalAlpha=.75;for(let j=-9;j<=9;j+=2){const w=Math.sqrt(81-j*j),q=Math.sin(n/8+j/3)*w;box(g,'#7fe3ff',Math.round(x-w),y-23+j,1,1);box(g,'#7fe3ff',Math.round(x+w),y-23+j,1,1);box(g,'#d59cff',Math.round(x+q),y-23+j,2,1)}box(g,'#7fe3ff',x-9,y-23,18,1);g.globalAlpha=1;return}
  if(k==='capsula'){for(const[a,c]of[[-13,'#63e6a5'],[11,'#d59cff']]){box(g,'#343946',x+a-9,y-5,18,5);box(g,'#343946',x+a-9,y-36,18,5);box(g,mix(c,'#0f1722',.6),x+a-7,y-31,14,26);box(g,mix(c,'#ffffff',.3),x+a-6,y-30,1,24);for(let i=0;i<5;i++){const t=(n/22+i/5+a)%1;box(g,c,Math.round(x+a-3+luck(i,a+20)*7),Math.round(y-7-((t+1)%1)*22),2,2)}}return}
- box(g,'#5d4029',x-16,y-8,3,8);box(g,'#5d4029',x+13,y-8,3,8);box(g,'#8d6443',x-21,y-14,42,8);box(g,'#a87b50',x-21,y-15,42,6);box(g,'#bd9061',x-21,y-15,42,1);box(g,'#f4f2ec',x-14,y-14,7,4);box(g,'#c9c2b4',x-13,y-13,5,1);box(g,'#eceae4',x+9,y-17,4,4);box(g,'#8a5530',x+10,y-17,2,1);box(g,'#b0603f',x-2,y-18,5,4);box(g,'#57ab6d',x-3,y-23,3,5);box(g,'#3f8a55',x+1,y-22,3,4)}
+ box(g,'#5d4029',x-16,y-8,3,8);box(g,'#5d4029',x+13,y-8,3,8);box(g,'#8d6443',x-21,y-14,42,8);box(g,'#a87b50',x-21,y-15,42,6);box(g,'#bd9061',x-21,y-15,42,1);box(g,'#f4f2ec',x-14,y-14,7,4);box(g,'#c9c2b4',x-13,y-13,5,1);box(g,'#eceae4',x+9,y-17,4,4);box(g,'#8a5530',x+10,y-17,2,1);box(g,'#b0603f',x-2,y-18,5,4);box(g,'#57ab6d',x-3,y-23,3,5);box(g,'#3f8a55',x+1,y-22,3,4);if(k==='mesa')drawEnvelope(g,x,y)}
 function drawCorner(g){const[x,y]=office.floor.tree
  if(XMAS)return drawTree(g)
  if(PARTY==='halloween'){for(const[a,b]of[[-13,0],[3,0],[-5,3]]){box(g,'#0003',x+a,y+b-1,9,2);PUMPKIN.forEach((r,j)=>[...r].forEach((q,i)=>{if(q!=='.')box(g,q==='g'?'#3f8a55':q==='b'?'#3a1a08':'#e07b28',x+a+i,y+b-7+j,1,1)}))}return}
@@ -262,9 +262,10 @@ function walkMe(){const me=office.me??={x:office.floor.W/2+14,y:office.floor.lan
  const far=(x,y)=>Math.hypot(me.x-x,(me.y-y)*.9),close=[...office.people].map(([id,p])=>({d:far(p.x,p.y),kind:'agent',id,text:L('Hablar con ','Talk to ')+p.seen.name,x:p.x,y:p.y}))
  close.push({d:far(office.floor.board,56)-4,kind:'board',text:L('Ver las misiones','See the missions')});if(office.pet)close.push({d:far(office.pet.x,office.pet.y)+6,kind:'pet',text:L('Acariciar','Pet it')})
  for(const e of office.floor.extras)if(e.kind==='juegos')for(const a of[-9,9])close.push({d:far(e.x+a,e.y+2),kind:'arcade',text:L('Jugar en el arcade','Play the arcade')})
+ for(const e of office.floor.extras)if(e.kind==='mesa')close.push({d:far(e.x,e.y+2),kind:'mail',text:unreadMail()?L('Leer el buzón · hay novedades','Read the mailbox · something new'):L('Abrir el buzón','Open the mailbox')})
  office.floor.desks.forEach((d,i)=>{if(i>=data.agents.length&&data.apps?.length)close.push({d:far(d.x,d.y+16)+8,kind:'desk',text:L('Contratar un agente','Hire an agent')})})
  const best=close.sort((a,b)=>a.d-b.d)[0];me.near=best&&best.d<26?best:null}
-function act(){const n=office.me?.near;if(!n)return;if(n.kind==='agent')pick(n.id);else if(n.kind==='board')openPanel('misiones');else if(n.kind==='desk')aim('+');else if(n.kind==='arcade')openArcade();else Object.assign(office.pet,{glad:30,to:null,wait:40})}
+function act(){const n=office.me?.near;if(!n)return;if(n.kind==='agent')pick(n.id);else if(n.kind==='board')openPanel('misiones');else if(n.kind==='desk')aim('+');else if(n.kind==='arcade')openArcade();else if(n.kind==='mail')openMail();else Object.assign(office.pet,{glad:30,to:null,wait:40})}
 function drawMe(g,me){const x=Math.round(me.x)-4,y=Math.round(me.y)-13,k=MINE.piel[deco.piel],h=MINE.pelo[deco.pelo],t=MINE.traje[deco.traje],w=(me.step>>1)%2
  box(g,'#0003',x,y+12,8,2);box(g,h,x+1,y,6,3);box(g,k,x+1,y+2,6,4);box(g,h,me.left?x+6:x+1,y+2,1,3);const e=me.left?0:1;box(g,'#1d1722',x+2+e,y+3,1,2);box(g,'#1d1722',x+4+e,y+3,1,2)
  box(g,t,x+1,y+6,6,4);box(g,mix(t,'#1a1020',.25),x+1,y+9,6,1);box(g,k,x,y+6,1,3);box(g,k,x+7,y+6,1,3);box(g,'#33303c',x+2,y+10,1+(w?0:1),me.step&&w?2:3);box(g,'#33303c',x+5,y+10,1+(w?1:0),me.step&&!w?2:3)
@@ -272,7 +273,7 @@ function drawMe(g,me){const x=Math.round(me.x)-4,y=Math.round(me.y)-13,k=MINE.pi
 function placeMe(){const n=$('me'),me=office.me,to=me?.near;n.hidden=!to;if(!to)return;if(n.dataset.t!==to.text){n.dataset.t=to.text;n.replaceChildren(el('kbd','','E'),to.text)}
  const k=office.k,x=Math.min(office.floor.W*k-n.offsetWidth,Math.max(0,me.x*k-n.offsetWidth/2));n.style.transform=`translate(${Math.round(x)}px,${Math.round((me.y+4+office.floor.T)*k)}px)`}
 const typing=e=>e.metaKey||e.ctrlKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)
-addEventListener('keydown',e=>{if(!office.on||office.pick||arcade.on||$('dialog').open||typing(e))return;const k=e.key.length===1?e.key.toLowerCase():e.key
+addEventListener('keydown',e=>{if(!office.on||office.pick||arcade.on||mail.on||$('dialog').open||typing(e))return;const k=e.key.length===1?e.key.toLowerCase():e.key
  if(k==='Escape'&&panel.on)return closePanel();if(WAYS[k]){e.preventDefault();held.add(k);return}if(e.repeat)return
  if(k==='e'){e.preventDefault();act()}else if(k==='m'){e.preventDefault();openPanel('misiones')}else if(k==='r')openPanel('radar');else if(k==='b')openPanel('bitacora');else if(k==='n'&&data.apps?.length){e.preventDefault();aim('+')}else if(k==='Enter'&&(e.target===document.body||e.target===$('office'))){e.preventDefault();field.focus()}
  else if(/^[1-9]$/.test(k)&&data.agents[k-1]){e.preventDefault();aim(data.agents[k-1].id)}})
