@@ -2,6 +2,8 @@
 
 [Read it in English](README.md)
 
+Para quien tiene varias sesiones de Claude Code abiertas a la vez.
+
 **Tus sesiones de Claude Code, en una oficina en pixel art.** Mira qué hace cada agente, escríbele, dale una tarea, páralo o contrata a otro, todo desde una página en tu propio equipo.
 
 Mod de Claude Code para ver de un vistazo qué hace cada una de tus sesiones locales: su tarea, su avance, su contexto y si te necesita. Tiene un panel junto al chat y una página con las conversaciones y una oficina en pixel art.
@@ -10,10 +12,10 @@ Mod de Claude Code para ver de un vistazo qué hace cada una de tus sesiones loc
 
 ## Requisitos
 
-- Claude Code 2.1.275 o posterior.
+- Claude Code 2.1.292 o posterior para instalarlo desde la terminal; 2.1.275 desde dentro de una sesión.
 - Python 3 (`python3` en la terminal).
 - macOS. No está probado en Windows ni en Linux.
-- Para crear agentes, enviarles mensajes, pararlos o ir a su sesión: [Ghostty](https://ghostty.org) (probado con la 1.4) o VS Code con la extensión de Claude Code. La primera vez, macOS pide permiso para controlar Ghostty.
+- Para crear agentes, enviarles mensajes o ir a su sesión: [Ghostty](https://ghostty.org) (probado con la 1.4) o VS Code con la extensión de Claude Code. La primera vez, macOS pide permiso para controlar Ghostty.
 
 ## Instalar
 
@@ -23,11 +25,26 @@ Desde la terminal, con el repositorio de GitHub o con la ruta de esta carpeta:
 claude plugin install agentes --marketplace DanielDiab/botville
 ```
 
+Dentro de una sesión de Claude Code:
+
+```
+/plugin install agentes --marketplace DanielDiab/botville
+```
+
 En la app de escritorio, si está en GitHub: **+** junto al cuadro de texto → Plugins → Add marketplace → `DanielDiab/botville` → Add plugin.
+
+**Antes de instalarlo:** Botville lee archivos internos de Claude Code. Su formato puede cambiar con cualquier actualización y dejarlo sin funcionar hasta que se corrija. Mira [Privacidad](#privacidad).
+
+**Para desinstalarlo:**
+
+```bash
+claude plugin uninstall agentes@mod-agentes
+claude plugin marketplace remove mod-agentes
+```
 
 ## Usar
 
-1. Escribe `/agentes` en **una** de tus sesiones. Esa sesión lee a las demás; las otras no gastan nada.
+1. Escribe `/botville` (o `/agentes`) en **una** de tus sesiones. Esa sesión lee a las demás; las otras no gastan nada.
 2. Se abre el panel. La página está en <http://localhost:4777>.
 3. `/agentes` otra vez cierra el panel. La página sigue viva mientras lo esté esa sesión.
 
@@ -45,6 +62,21 @@ En la app de escritorio, si está en GitHub: **+** junto al cuadro de texto → 
 - **Decorar la oficina** cambia el mapa (oficina, cafetería, biblioteca, invernadero o nave), la vista, la hora, el clima, las paredes, el piso, la fiesta, los gorros, la mascota y tu personaje. Se guarda en el navegador.
 - **Idioma:** el botón EN/ES, arriba a la derecha, cambia la página. El del panel está en las opciones del mod.
 - **Avisos** enciende un sonido y una notificación del navegador mientras la página esté abierta.
+
+## Ghostty y VS Code
+
+| | Ghostty | VS Code (extensión de Claude Code) |
+|---|---|---|
+| Ver su tarea, su avance y su conversación | Sí | Sí |
+| Abrir su sesión | Sí, su terminal exacta | Sí, la ventana de la carpeta y después la conversación |
+| Escribirle | Sí, se envía solo | Solo si está libre: el texto queda escrito y tú pulsas Enter |
+| Cola de mensajes | Sí, hasta 20 por agente, mientras siga abierta la sesión que mantiene la página | No |
+| Pararlo | Sí, mientras trabaja | No |
+| Compactar su contexto | Sí, cuando está libre | No |
+| Crear un agente | Sí, empieza con su tarea | Sí, la tarea queda escrita y tú pulsas Enter |
+| Cerrarlo | Sí, salvo la sesión que mantiene la página | Sí, salvo la sesión que mantiene la página |
+
+Un `claude` abierto en la terminal integrada de VS Code se puede ver y cerrar, y se puede abrir su ventana, pero no escribirle.
 
 ## Para sacarle partido
 

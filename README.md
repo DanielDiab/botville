@@ -1,5 +1,7 @@
 # Botville
 
+For anyone who keeps several Claude Code sessions open at once.
+
 **Your Claude Code sessions, living in a cozy pixel-art office.** See what each agent is doing, message it, give it a task, stop it or hire a new one, all from one local page.
 
 ![A tour of the office](docs/botville.gif)
@@ -12,9 +14,24 @@
 claude plugin install agentes --marketplace DanielDiab/botville --config idioma=en
 ```
 
-Then type `/agentes` in **one** of your sessions and open <http://localhost:4777>.
+That command needs Claude Code 2.1.292 or later. From inside a session, since 2.1.275:
 
-You need macOS, Python 3 and Claude Code 2.1.275 or later. To create agents, message them, stop them or jump to their session you also need [Ghostty](https://ghostty.org) (tested with 1.4) or VS Code with the Claude Code extension. The first time, macOS asks for permission to control Ghostty. Windows and Linux are untested.
+```
+/plugin install agentes --marketplace DanielDiab/botville
+```
+
+Then type `/botville` (or `/agentes`) in **one** of your sessions and open <http://localhost:4777>.
+
+You need macOS and Python 3. To create agents, message them or jump to their session you also need [Ghostty](https://ghostty.org) (tested with 1.4) or VS Code with the Claude Code extension. The first time, macOS asks for permission to control Ghostty. Windows and Linux are untested.
+
+**Before you install:** Botville reads Claude Code's internal files, whose format can change with any update and break it until it is fixed. See [Privacy](#privacy).
+
+**To uninstall:**
+
+```bash
+claude plugin uninstall agentes@mod-agentes
+claude plugin marketplace remove mod-agentes
+```
 
 ## What you can do
 
@@ -29,6 +46,21 @@ You need macOS, Python 3 and Claude Code 2.1.275 or later. To create agents, mes
 Walk with WASD, talk with `E`, write with Enter. `M` missions, `R` radar, `B` log, `N` new agent.
 
 In VS Code the message is left written and you press Enter there. In Ghostty it is sent for you.
+
+## Ghostty and VS Code
+
+| | Ghostty | VS Code (Claude Code extension) |
+|---|---|---|
+| See its task, progress and conversation | Yes | Yes |
+| Open its session | Yes, its exact terminal | Yes, the folder's window and then the conversation |
+| Write to it | Yes, sent for you | Only while it is free: the text is left written and you press Enter |
+| Message queue | Yes, up to 20 per agent, while the session that keeps the page is open | No |
+| Stop it | Yes, while it works | No |
+| Compact its context | Yes, while it is free | No |
+| Create an agent | Yes, it starts on its task | Yes, the task is left written and you press Enter |
+| Close it | Yes, except the session that keeps the page | Yes, except the session that keeps the page |
+
+A `claude` that runs in VS Code's own terminal can be seen and closed, and its window opened, but not written to.
 
 ## Privacy
 

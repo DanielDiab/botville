@@ -221,7 +221,7 @@ class Session:
                 if total:
                     self.mark = {'done': min(done, total), 'total': total, 'step': line(found[3].strip(' ·"\''), 90)}
                 continue
-            self.act = {'text': activity(name, args), 'at': at}
+            self.act = {'text': activity(name, args), 'at': at, 'tool': name}
             path = args.get('file_path')
             if skill(name):
                 self.did[skill(name)] += 1
