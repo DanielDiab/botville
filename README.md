@@ -20,7 +20,7 @@ That command needs Claude Code 2.1.292 or later. From inside a session, since 2.
 /plugin install agentes --marketplace DanielDiab/botville
 ```
 
-Then type `/botville` (or `/agentes`) in **one** of your sessions and open <http://localhost:4777>.
+Then type `/botville` (or `/agentes`) in **one** of your sessions and open [http://localhost:4777](http://localhost:4777).
 
 You need macOS and Python 3. To create agents, message them or jump to their session you also need [Ghostty](https://ghostty.org) (tested with 1.4) or VS Code with the Claude Code extension. The first time, macOS asks for permission to control Ghostty. Windows and Linux are untested.
 
@@ -49,16 +49,16 @@ In VS Code the message is left written and you press Enter there. In Ghostty it 
 
 ## Ghostty and VS Code
 
-| | Ghostty | VS Code (Claude Code extension) |
-|---|---|---|
-| See its task, progress and conversation | Yes | Yes |
-| Open its session | Yes, its exact terminal | Yes, the folder's window and then the conversation |
-| Write to it | Yes, sent for you | Only while it is free: the text is left written and you press Enter |
-| Message queue | Yes, up to 20 per agent, while the session that keeps the page is open | No |
-| Stop it | Yes, while it works | No |
-| Compact its context | Yes, while it is free | No |
-| Create an agent | Yes, it starts on its task | Yes, the task is left written and you press Enter |
-| Close it | Yes, except the session that keeps the page | Yes, except the session that keeps the page |
+|                                         | Ghostty                                                                | VS Code (Claude Code extension)                                     |
+| --------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| See its task, progress and conversation | Yes                                                                    | Yes                                                                 |
+| Open its session                        | Yes, its exact terminal                                                | Yes, the folder's window and then the conversation                  |
+| Write to it                             | Yes, sent for you                                                      | Only while it is free: the text is left written and you press Enter |
+| Message queue                           | Yes, up to 20 per agent, while the session that keeps the page is open | No                                                                  |
+| Stop it                                 | Yes, while it works                                                    | No                                                                  |
+| Compact its context                     | Yes, while it is free                                                  | No                                                                  |
+| Create an agent                         | Yes, it starts on its task                                             | Yes, the task is left written and you press Enter                   |
+| Close it                                | Yes, except the session that keeps the page                            | Yes, except the session that keeps the page                         |
 
 A `claude` that runs in VS Code's own terminal can be seen and closed, and its window opened, but not written to.
 
@@ -68,6 +68,8 @@ Everything runs on your computer. Botville reads Claude Code's own files (`~/.cl
 
 ## Author
 
-Made by [Daniel Diab](https://danieldiab.github.io/). [MIT](LICENSE) license.
+Made by [Daniel Diab](https://danieldiab.github.io/) and [Jeronimo Lopez](https://github.com/Jeringa5).
+
+[MIT](LICENSE) license.
 
 An independent project, not affiliated with Anthropic. Claude is a trademark of Anthropic.

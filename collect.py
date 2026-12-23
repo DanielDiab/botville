@@ -281,6 +281,222 @@ def status(cwd):
     return {'name': os.path.basename(cwd), 'branch': head[3:].split('...')[0], 'changes': len(changes)}
 
 
+TRANSCRIPTS = os.path.expanduser('~/.claude/projects')
+tally = {'read': {}, 'seen': set(), 'asked': set(), 'models': {}, 'days': {}, 'hours': [0] * 24, 'sessions': {}, 'tools': 0, 'messages': 0, 'ready': False}
+counting = threading.Lock()
+
+
+def count_line(line):
+    """One line of a transcript into the tally: its message once, even when a resumed session copies it, and the tokens of each answer once."""
+    if b'"type":"assistant"' not in line and b'"type":"user"' not in line:
+        return
+    try:
+        d = json.loads(line)
+    except ValueError:
+        return
+    if d.get('type') not in ('user', 'assistant') or not d.get('timestamp') or d.get('uuid') in tally['seen']:
+        return
+    tally['seen'].add(d.get('uuid'))
+    try:
+        when = datetime.fromisoformat(d['timestamp'].replace('Z', '+00:00')).astimezone()
+    except ValueError:
+        return
+    day = tally['days'].setdefault(when.date().isoformat(), {'messages': 0, 'tokens': 0, 'sessions': set()})
+    day['messages'] += 1
+    tally['messages'] += 1
+    tally['hours'][when.hour] += 1
+    sid = d.get('sessionId')
+    if sid and not d.get('isSidechain'):
+        day['sessions'].add(sid)
+        t = when.timestamp()
+        one = tally['sessions'].setdefault(sid, [t, t, 0])
+        one[0], one[1], one[2] = min(one[0], t), max(one[1], t), one[2] + 1
+    m = d.get('message') if isinstance(d.get('message'), dict) else {}
+    if d['type'] == 'assistant':
+        tally['tools'] += sum(1 for c in m.get('content') or [] if isinstance(c, dict) and c.get('type') == 'tool_use')
+        use, model, key = m.get('usage'), m.get('model'), (m.get('id'), d.get('requestId'))
+        if use and model and model != '<synthetic>' and key not in tally['asked']:
+            tally['asked'].add(key)
+            row = tally['models'].setdefault(model, {'input': 0, 'output': 0, 'cacheRead': 0, 'cacheWrite': 0})
+            row['input'] += use.get('input_tokens') or 0
+            row['output'] += use.get('output_tokens') or 0
+            row['cacheRead'] += use.get('cache_read_input_tokens') or 0
+            row['cacheWrite'] += use.get('cache_creation_input_tokens') or 0
+            day['tokens'] += (use.get('input_tokens') or 0) + (use.get('output_tokens') or 0)
+
+
+def count():
+    """Reads what the transcripts gained since the last time: each one from where it was left, up to its last whole line."""
+    with counting:
+        for path in glob.glob(os.path.join(TRANSCRIPTS, '**', '*.jsonl'), recursive=True):
+            try:
+                size = os.path.getsize(path)
+            except OSError:
+                continue
+            at = tally['read'].get(path, 0)
+            if size <= at:
+                # ponytail: a transcript that shrank is not read again, its old lines stay counted.
+                tally['read'][path] = min(at, size)
+                continue
+            try:
+                with open(path, 'rb') as fh:
+                    fh.seek(at)
+                    chunk = fh.read()
+            except OSError:
+                continue
+            end = chunk.rfind(b'\n') + 1
+            tally['read'][path] = at + end
+            for line in chunk[:end].splitlines():
+                count_line(line)
+        tally['ready'] = True
+
+
+def stats():
+    """The same as /stats in Claude Code, from the tally: tokens by model, sessions, days, streaks and hours."""
+    if not tally['ready']:
+        return {'ready': False}
+    count()
+    models = {m: dict(r) for m, r in tally['models'].items()}
+    days = {d: [v['messages'], v['tokens'], len(v['sessions'])] for d, v in tally['days'].items()}
+    sessions, messages, tools = len(tally['sessions']), tally['messages'], tally['tools']
+    longest = max(([v[1] - v[0], v[2], v[0]] for v in tally['sessions'].values()), default=None)
+    first = min((v[0] for v in tally['sessions'].values()), default=None)
+    # The transcripts Claude Code already deleted live on only in its own summary: it is added while it ends before them.
+    try:
+        with open(os.path.expanduser('~/.claude/stats-cache.json')) as fh:
+            old = json.load(fh)
+        if old.get('lastComputedDate') and (not days or old['lastComputedDate'] < min(days)):
+            for m, r in (old.get('modelUsage') or {}).items():
+                row = models.setdefault(m, {'input': 0, 'output': 0, 'cacheRead': 0, 'cacheWrite': 0})
+                for k, o in (('input', 'inputTokens'), ('output', 'outputTokens'), ('cacheRead', 'cacheReadInputTokens'), ('cacheWrite', 'cacheCreationInputTokens')):
+                    row[k] += r.get(o) or 0
+            for a in old.get('dailyActivity') or []:
+                days.setdefault(a['date'], [a.get('messageCount', 0), 0, a.get('sessionCount', 0)])
+                tools += a.get('toolCallCount', 0)
+            sessions, messages = sessions + (old.get('totalSessions') or 0), messages + (old.get('totalMessages') or 0)
+            ls = old.get('longestSession') or {}
+            if ls.get('duration') and (not longest or ls['duration'] / 1000 > longest[0]):
+                longest = [ls['duration'] / 1000, ls.get('messageCount', 0), datetime.fromisoformat(ls['timestamp'].replace('Z', '+00:00')).timestamp()]
+            if old.get('firstSessionDate'):
+                first = datetime.fromisoformat(old['firstSessionDate'].replace('Z', '+00:00')).timestamp()
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    order = sorted(days)
+    streak, best, run, prev = 0, 0, 0, None
+    for d in order:
+        n = datetime.fromisoformat(d).toordinal()
+        run = run + 1 if prev is not None and n == prev + 1 else 1
+        best, prev = max(best, run), n
+    today = datetime.now().date().toordinal()
+    if prev is not None and today - prev <= 1:
+        streak = run
+    return {
+        'ready': True, 'models': models, 'messages': messages, 'tools': tools, 'sessions': sessions, 'first': first, 'activeDays': len(days),
+        'streak': streak, 'bestStreak': best, 'longest': longest and {'seconds': longest[0], 'messages': longest[1], 'at': longest[2]},
+        'hours': tally['hours'], 'days': days,
+    }
+
+
+prs = {}
+
+
+def git(where, *args):
+    """A git command's answer, or nothing when it fails."""
+    try:
+        out = subprocess.run(['git', '-C', where, *args], capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return ''
+    return out.stdout if out.returncode == 0 else ''
+
+
+def verdict(check):
+    """One CI check as gh tells it: passed, failed or still running."""
+    if (check.get('status') or 'COMPLETED').upper() != 'COMPLETED':
+        return 'pending'
+    state = (check.get('conclusion') or check.get('state') or '').upper()
+    if state in ('SUCCESS', 'NEUTRAL', 'SKIPPED'):
+        return 'pass'
+    return 'pending' if state in ('', 'PENDING', 'EXPECTED', 'QUEUED', 'IN_PROGRESS') else 'fail'
+
+
+def pull_request(where, branch):
+    """The pull request of a branch and its CI, by gh: asked at most once a minute, since it goes to GitHub."""
+    hit = prs.get((where, branch))
+    if hit and time.time() - hit[0] < 60:
+        return hit[1]
+    pr = None
+    try:
+        out = subprocess.run(['gh', 'pr', 'view', branch, '--json', 'number,title,state,isDraft,url,reviewDecision,mergedAt,statusCheckRollup'],
+                             cwd=where, capture_output=True, text=True, timeout=15)
+        if out.returncode == 0:
+            pr = json.loads(out.stdout)
+            checks = [(c.get('name') or c.get('context') or '?', verdict(c)) for c in pr.pop('statusCheckRollup') or []]
+            pr['checks'] = {v: sum(1 for _, w in checks if w == v) for v in ('pass', 'fail', 'pending')}
+            pr['checkNames'] = [list(c) for c in checks[:12]]
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pr = None
+    prs[(where, branch)] = (time.time(), pr)
+    return pr
+
+
+def worktree(where, names):
+    """What Claude Code tells of a checkout: its branch against its upstream, the changes not committed and its pull request."""
+    branch = git(where, 'branch', '--show-current').strip()
+    up = git(where, 'rev-parse', '--abbrev-ref', '@{upstream}').strip()
+    ahead = behind = 0
+    if up:
+        try:
+            ahead, behind = map(int, git(where, 'rev-list', '--left-right', '--count', 'HEAD...@{upstream}').split())
+        except ValueError:
+            pass
+    staged = unstaged = untracked = 0
+    for line in git(where, 'status', '--porcelain=v1').splitlines():
+        if line.startswith('??'):
+            untracked += 1
+        else:
+            staged += line[0] not in ' ?'
+            unstaged += line[1] != ' '
+    stat = git(where, 'diff', 'HEAD', '--shortstat')
+    num = lambda word: int((re.search(r'(\d+) ' + word, stat) or [0, 0])[1])
+    last = git(where, 'log', '-1', '--format=%s%x1f%at').strip().split('\x1f')
+    return {'path': where, 'agents': names, 'branch': branch, 'head': git(where, 'rev-parse', '--short', 'HEAD').strip(), 'upstream': up,
+            'ahead': ahead, 'behind': behind, 'staged': staged, 'unstaged': unstaged, 'untracked': untracked,
+            'added': num('insertion'), 'removed': num('deletion'), 'last': last[0] if last[0] else '', 'lastAt': int(last[1]) if len(last) > 1 else 0,
+            'pr': pull_request(where, branch) if branch else None}
+
+
+def agents_in(repo):
+    """The checkouts of a repository where agents are now, each with its agents' names; only a repository of an agent is asked."""
+    try:
+        agents = json.loads(latest['json'] or b'{}').get('agents', [])
+    except ValueError:
+        return None
+    if not repo or not any(a.get('repo') == repo for a in agents):
+        return None
+    tops = {}
+    for a in agents:
+        if a.get('repo') == repo:
+            top = git(a['cwd'], 'rev-parse', '--show-toplevel').strip() or a['cwd']
+            tops.setdefault(top, []).append(a.get('name') or '')
+    return tops
+
+
+def repo_view(repo):
+    tops = agents_in(repo)
+    if tops is None:
+        return None
+    return {'repo': repo, 'checkouts': [worktree(top, names) for top, names in sorted(tops.items())]}
+
+
+def graph(repo):
+    """The latest commits of every branch, newest first, each with its parents and its names: enough to draw the tree."""
+    if agents_in(repo) is None:
+        return None
+    out = git(repo, 'log', '--branches', '--remotes', '--tags', 'HEAD', '--date-order', '-n', '200', '--format=%H%x1f%P%x1f%D%x1f%s%x1f%an%x1f%at')
+    rows = [line.split('\x1f') for line in out.splitlines()]
+    return {'head': git(repo, 'rev-parse', 'HEAD').strip(), 'commits': [{'h': r[0], 'p': r[1].split(), 'refs': [x for x in r[2].split(', ') if x], 's': r[3], 'a': r[4], 't': int(r[5])} for r in rows if len(r) == 6]}
+
+
 roots = {}
 
 
@@ -642,6 +858,14 @@ class Page(BaseHTTPRequestHandler):
             return self.answer(latest['json'], 'application/json', "default-src 'none'")
         if url.path == '/events':
             return self.events(15 if url.query == 'slow=1' else 0)
+        if url.path in ('/git', '/graph'):
+            repo = (parse_qs(url.query).get('repo') or [''])[0]
+            body = (repo_view if url.path == '/git' else graph)(repo)
+            if body is None:
+                return self.send_error(404)
+            return self.answer(json.dumps(body, ensure_ascii=False).encode(), 'application/json', "default-src 'none'")
+        if url.path == '/stats':
+            return self.answer(json.dumps(stats()).encode(), 'application/json', "default-src 'none'")
         if url.path == '/folders':
             return self.answer(json.dumps(folders(), ensure_ascii=False).encode(), 'application/json', "default-src 'none'")
         if url.path == '/chat':
@@ -727,6 +951,7 @@ class Page(BaseHTTPRequestHandler):
 
 
 def serve():
+    threading.Thread(target=count, daemon=True).start()
     # The copy a reload replaces may hold the port for a moment.
     while True:
         try:
