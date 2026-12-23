@@ -65,4 +65,6 @@ Lee los archivos de Claude Code de tu equipo (`~/.claude`), no escribe en ellos 
 
 Hecho por [Daniel Diab](https://danieldiab.github.io/).
 
+Licencia [MIT](LICENSE): puedes usarlo y modificarlo si conservas el aviso de autoría.
+
 Proyecto independiente, sin relación oficial con Anthropic. Claude es una marca de Anthropic.
