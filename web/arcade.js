@@ -1,6 +1,6 @@
 // The arcade's feats, and what each one unlocks in the office: [game, goal, icon, title, choice, option].
 // «partidas» counts the games played, «premios» the other prizes won.
-const GNAME={helice:L('Hélice','Propeller'),serpiente:L('Serpiente','Snake'),bichos:L('Caza de bugs','Bug Hunt'),muros:L('Rompemuros','Brick Breaker'),cruce:L('Cruce','Crossing'),bloques:L('Bloques','Blocks'),laberinto:L('Laberinto','Maze')}
+const GNAME={helice:L('Hélice','Propeller'),serpiente:L('Serpiente','Snake'),bichos:L('Caza de bugs','Bug Hunt'),muros:L('Rompemuros','Brick Breaker'),cruce:L('Cruce','Crossing'),bloques:L('Bloques','Blocks'),laberinto:L('Laberinto','Maze'),turno:L('Turno de noche','Night Shift')}
 const PRIZES={ficha:['partidas',1,'arcade',L('Primera ficha','First coin')],piloto:['helice',10,'helice',L('Piloto','Pilot'),'hat','helice'],as:['helice',30,'helice',L('As del aire','Flying ace'),'mascota','dron'],
  encantador:['serpiente',20,'serpiente',L('Encantador de serpientes','Snake charmer'),'mascota','serpiente'],anaconda:['serpiente',40,'serpiente','Anaconda','pared','neon'],
  despegue:['bichos',500,'bicho',L('Despegue','Lift-off'),'mapa','nave'],cazador:['bichos',1000,'bicho',L('Cazador de bugs','Bug hunter'),'vista','nebulosa'],cero:['bichos',2500,'bicho',L('Cero bugs','Zero bugs'),'hat','antenas'],
@@ -8,14 +8,16 @@ const PRIZES={ficha:['partidas',1,'arcade',L('Primera ficha','First coin')],pilo
  peaton:['cruce',50,'cruce',L('Peatón seguro','Safe walker'),'mascota','tortuga'],pasillo:['cruce',200,'cruce',L('Rey del pasillo','Hallway king'),'hat','casco'],
  apilador:['bloques',150,'bloques',L('Apilador','Stacker'),'alfombra','arcoiris'],bodega:['bloques',500,'bloques',L('Jefe de bodega','Warehouse boss'),'top','pixel'],
  escapista:['laberinto',150,'laberinto',L('Escapista','Escape artist'),'mascota','fantasma'],agenda:['laberinto',500,'laberinto',L('Agenda libre','Clear calendar'),'mapa','salon'],
- jugon:['partidas',30,'joystick',L('Jugón','Gamer'),'item','joystick'],maestro:['premios',0,'logros',L('Maestro del arcade','Arcade master'),'alfombra','arcade']}
-PRIZES.maestro[1]=Object.values(PRIZES).filter(q=>q[4]).length-1
+ jugon:['partidas',30,'joystick',L('Jugón','Gamer'),'item','joystick'],secreto:['turno',6,'luna',L('Seis de la mañana','Six in the morning'),'mascota','pizzabot','secret'],maestro:['premios',0,'logros',L('Maestro del arcade','Arcade master'),'alfombra','arcade']}
+PRIZES.maestro[1]=Object.values(PRIZES).filter(q=>q[4]&&!q[6]).length-1
 const prizeName=(k,v)=>{const c=CHOICES[k],w=Object.values(WARDROBE).find(([,key])=>key===k);return c?`${c[0]}: ${c[1][v]}`:`${w[0]}: ${w[2][v]}`}
-const played=game=>game==='premios'?Object.keys(PRIZES).filter(id=>id!=='maestro'&&PRIZES[id][4]&&feats?.[id]).length:topOf(game)
-const goalText=([game,goal])=>game==='partidas'?goal>1?L(`Juega ${goal} partidas en el arcade`,`Play ${goal} arcade games`):L('Juega tu primera partida en el arcade','Play your first arcade game'):game==='premios'?L('Gana los demás premios del arcade','Win every other arcade prize'):L(`Haz ${goal} puntos en ${GNAME[game]}`,`Score ${goal} in ${GNAME[game]}`)
+const played=game=>game==='premios'?Object.keys(PRIZES).filter(id=>id!=='maestro'&&PRIZES[id][4]&&!PRIZES[id][6]&&feats?.[id]).length:topOf(game)
+const goalText=([game,goal])=>game==='partidas'?goal>1?L(`Juega ${goal} partidas en el arcade`,`Play ${goal} arcade games`):L('Juega tu primera partida en el arcade','Play your first arcade game'):game==='premios'?L('Gana los demás premios del arcade','Win every other arcade prize'):game==='turno'?L('Sobrevive una noche entera en la pizzería','Survive a whole night at the pizzeria'):L(`Haz ${goal} puntos en ${GNAME[game]}`,`Score ${goal} in ${GNAME[game]}`)
 for(const[id,q]of Object.entries(PRIZES))FEATS[id]=[q[2],q[3],goalText(q)+(q[4]?L(' · premio: ',' · prize: ')+prizeName(q[4],q[5]):''),()=>played(q[0]),q[1]]
 // Which feat still keeps this option locked, if any.
 const lockOf=(k,v)=>Object.keys(PRIZES).find(id=>PRIZES[id][4]===k&&PRIZES[id][5]===v&&!feats?.[id])
+// A secret prize is not even shown until it is won.
+const hiddenPrize=(k,v)=>{const id=lockOf(k,v);return Boolean(id&&PRIZES[id][6])}
 const unlocked=(k,of)=>Object.keys(of).filter(v=>!lockOf(k,v)),moodLock=m=>Object.entries(m??{}).map(([k,v])=>lockOf(k,v)).find(Boolean)
 for(const k in CHOICES)if(lockOf(k,deco[k]))deco[k]=PLAIN[k];settle()
 // The arcade: the two machines of the office open seven small games, drawn with the same squares as the room.
@@ -57,6 +59,51 @@ const cellOf=(c,r)=>r===9&&(c<0||c>16)?' ':MAZE[r]?.[c]??'#',walkable=(c,r,door)
 const on8=e=>e.x%8===0&&e.y%8===0,tileOf=e=>[Math.round(e.x/8),Math.round(e.y/8)],step8=e=>{e.x+=e.dir[0];e.y+=e.dir[1];if(e.x<-8)e.x=136;if(e.x>136)e.x=-8}
 const CAL=['.k...k.','bbbbbbb','bwwwwwb','bwewewb','bwwwwwb','bwwwwwb','.bbbbb.'],CHOMP=[['...s...','.bbbbb.','bebbbeb','bbbbbbb','bbbbbbb','bbbbbbb','.b...b.'],['...s...','.bbbbb.','bebbbeb','bbbbbbb','b.rrr.b','bbbbbbb','.b...b.']]
 function lobby(s){s.me={x:64,y:120,dir:[0,0],want:[-1,0]};s.ghosts=['#e0544a','#e86fa6','#5aa9a5'].map((c,i)=>({x:(7+i)*8,y:72,dir:[0,-1],mode:'home',wait:30+i*90,c}));s.fright=0}
+// Turno de noche: only from the security desk of the night pizzeria. From 12 to 6 the three mascots of its stage walk
+// towards the two doors of the guard's room; the cameras show where they are and the one being watched holds still;
+// a door closed in time sends it back. Doors, light and cameras spend the battery, and without it everything opens.
+const HOUR=900,GLYPH={A:['.#.','#.#','###','#.#','#.#'],M:['#...#','##.##','#.#.#','#...#','#...#'],N:['#..#','##.#','#.##','#..#','#..#'],C:['###','#..','#..','#..','###']}
+function word(g,t,x,y,c,s=1){for(const ch of t){const rows=GLYPH[ch];rows.forEach((r,j)=>[...r].forEach((q,i)=>{if(q==='#')box(g,c,x+i*s,y+j*s,s,s)}));x+=(rows[0].length+1)*s}}
+// The mascots: robots of the house, each with its own head. Their eyes are drawn last, in the colour given.
+const MASCOT_TOP=[['....y....','...yy....','....b....'],['..sssss..','...sss...','....b....'],['..wwwww..','.wwwwwww.','..wwwww..']],MASCOT_C=['#5aa9a5','#e86fa6','#8fbf5a']
+const MASCOT_BODY=['.bbbbbbb.','bbbbbbbbb','bbbbbbbbb','b.wwwww.b','bbbbbbbbb','.bbbbbbb.','..b...b..']
+function mascot(g,i,x,y,s,tint,eye){const c={b:tint??MASCOT_C[i],w:tint?mix(tint,'#ffffff',.35):'#eceae4',s:tint?mix(tint,'#ffffff',.2):'#bdbab3',y:tint?mix(tint,'#ffffff',.5):'#ffd34d'}
+ ;[...MASCOT_TOP[i],...MASCOT_BODY].forEach((r,j)=>[...r].forEach((q,k)=>{if(q!=='.')box(g,c[q],x+k*s,y+j*s,s,s)}));for(const k of[2,6])box(g,eye??'#2b2833',x+k*s,y+4*s,s,s)}
+// Rooms: 0 stage, 1 dining room, 2 and 3 the halls, 4 and 5 the left and right doors.
+const shift=({night,score})=>({t:0,night,score,power:100,doorL:false,doorR:false,cam:false,light:false,view:0,dark:0,darkAt:Math.round(rnd(150,450)),scare:0,dawn:0,who:0,
+ bots:[0,1,2].map(j=>({room:0,wait:0,cool:Math.round(rnd(200,400)),agg:Math.max(0,[4,3,-1][j]+(night-1)*3)}))})
+const caught=(s,j)=>{Object.assign(s,{scare:36,who:j,cam:false})}
+function doorway(g,s,side,n){const x0=side?110:6,w=28,y0=44,h=106,closed=s[side?'doorR':'doorL'],there=s.bots.findIndex(b=>b.room===(side?5:4))
+ box(g,'#3a3644',x0-3,y0-3,w+6,h+3);box(g,'#05040a',x0,y0,w,h)
+ if(s.light){for(let i=0;i<h;i+=2)box(g,mix('#1d1a28','#5a5470',i/h),x0,y0+i,w,2);if(there>=0)mascot(g,there,x0+1,y0+h-32,3,null,'#fff6c9')}
+ else if(there>=0&&n%48<3)for(const k of[2,6])box(g,'#fff6c9',x0+1+k*3,y0+h-20,3,3)
+ if(closed){box(g,'#6b6f7a',x0,y0,w,h);for(let y=y0+5;y<y0+h-8;y+=7)box(g,'#565a65',x0,y,w,2);for(let x=x0;x<x0+w;x+=6){box(g,'#f0c544',x,y0+h-6,3,6);box(g,'#2b2833',x+3,y0+h-6,3,6)}}
+ const bx=side?x0-10:x0+w+4;box(g,'#2b2833',bx-1,84,7,22);box(g,closed?'#ff5a4f':'#7a2a24',bx,86,5,8);box(g,s.light?'#fff6c9':'#5a5650',bx,96,5,8)}
+function guardRoom(g,s,n){box(g,'#14111b',0,0,AW,150);for(let y=0;y<150;y+=6)box(g,'#17141f',0,y,AW,3)
+ for(let y=150,j=0;y<172;y+=6,j++)for(let x=0,i=0;x<AW;x+=8,i++)box(g,(i+j)%2?'#2b2833':'#4a4752',x,y,8,6)
+ const lit=n%113>3;box(g,'#3a3644',70,0,4,6);box(g,lit?'#ffe9a8':'#3a3644',66,6,12,3);if(lit){g.globalAlpha=.06;for(let i=0;i<40;i++)box(g,'#ffe9a8',72-i,9+i*3,i*2,3);g.globalAlpha=1}
+ box(g,'#2b2833',62,30,20,26);box(g,'#e8c98a',63,31,18,24);for(let j=0;j<12;j++)box(g,'#f0c544',65+(j>>1),34+j,14-j,1);box(g,'#c4443c',69,37,3,3);box(g,'#c4443c',73,41,2,2)
+ doorway(g,s,0,n);doorway(g,s,1,n)
+ box(g,'#2a1e16',30,136,84,4);box(g,'#3b2a20',30,140,84,14);box(g,'#2a1e16',34,154,4,14);box(g,'#2a1e16',106,154,4,14)
+ const f=(n>>1)%2;box(g,'#565a65',44,124,10,10);box(g,'#3a3644',47,132,4,4);box(g,'#9a9aa8',f?44:48,f?128:124,f?10:2,f?2:10)
+ box(g,'#e8c98a',84,131,20,5);box(g,'#c4443c',90,132,8,2);box(g,'#eceae4',66,128,6,8);box(g,'#c4443c',66,130,6,1);box(g,'#22262f',58,136,24,2)
+ if(s.power<=0){g.globalAlpha=.88;box(g,'#000000',0,0,AW,172);g.globalAlpha=1;if(s.dark>s.darkAt-150&&(n>>2)%2)for(const k of[2,6])box(g,'#fff6c9',7+k*3,110,3,3)}}
+function feed(g,s,n){const P=['#0b1614','#1f3a34','#3f6a5e','#8fcfb8'],v=s.view,in_=s.bots.map((b,j)=>[b,j]).filter(([b])=>b.room===v);box(g,P[0],0,0,AW,172)
+ if(v===0){box(g,P[1],0,24,AW,96);box(g,P[2],0,18,AW,8);box(g,P[1],0,0,26,140);box(g,P[1],118,0,26,140);for(let y=0;y<140;y+=10){box(g,P[2],22,y,2,6);box(g,P[2],120,y,2,6)}box(g,P[2],0,120,AW,18);box(g,P[3],0,120,AW,1);for(let i=0;i<6;i++)box(g,P[3],30+i*16,126,2,2)
+  for(const[,j]of in_)mascot(g,j,34+j*28,98,2,P[2],'#e8ffef')}
+ else if(v===1){box(g,P[1],0,100,AW,72);for(const[x,c]of[[24,P[2]],[112,P[3]]]){box(g,c,x,26,8,10);box(g,c,x+1,25,6,12);box(g,P[2],x+4,37,1,22)}
+  for(const[x,y]of[[8,128],[50,146],[70,116]]){box(g,P[2],x,y,32,4);box(g,P[1],x+3,y+4,2,10);box(g,P[1],x+27,y+4,2,10);for(let i=0;i<3;i++)for(let j=0;j<5;j++)box(g,P[3],x+5+i*10-(j>>1),y-6+j,1+2*(j>>1),1)}
+  in_.forEach(([,j],o)=>mascot(g,j,[18,62,104][o],[82,96,80][o],2,P[2],'#e8ffef'))}
+ else{const flip=v===3;for(let i=0;i<5;i++){const x=i*11,top=i*8,low=172-i*10;box(g,P[1],flip?AW-x-11:x,top,11,low-top);box(g,P[2],flip?AW-1-x:x,top,1,low-top)}
+  box(g,P[0],52,40,40,80);box(g,P[2],52,40,40,1);box(g,P[2],52,120,40,1);for(let y=122;y<172;y+=6)box(g,P[2],52-(y-120),y,40+2*(y-120),1);box(g,P[2],flip?102:28,62,12,16);box(g,n%61<2?P[0]:P[3],70,44,4,2)
+  in_.forEach(([,j],o)=>mascot(g,j,56+o*14,86,2,P[2],'#e8ffef'))}
+ g.globalAlpha=.28;for(let i=0;i<80;i++)box(g,Math.random()<.5?'#ffffff':'#000000',Math.floor(Math.random()*AW),Math.floor(Math.random()*172),1,1);box(g,'#ffffff',0,(n*3)%172,AW,2);g.globalAlpha=1
+ word(g,'CAM',6,6,P[3]);digits(g,v+1,26,6,P[3]);if((n>>3)%2)box(g,'#ff5a4f',AW-10,6,4,4)
+ ;[[118,134],[118,144],[106,154],[130,154]].forEach(([x,y],k)=>{box(g,k===v?P[3]:P[2],x,y,10,8);digits(g,k+1,x+4,y+2,P[0],1)})}
+function nightHud(g,s){box(g,'#05040a',0,172,AW,20);const h=Math.min(5,Math.floor(s.t/HOUR)),hr=String(h||12);digits(g,hr,4,176,'#f2e3c6',2);word(g,'AM',6+hr.length*8,181,'#f2e3c6')
+ word(g,'N',52,181,'#9a9aa8');digits(g,s.night,57,181,'#9a9aa8',1)
+ const p=Math.ceil(s.power);box(g,'#f2e3c6',76,177,16,9);box(g,'#05040a',77,178,14,7);box(g,'#f2e3c6',92,179,2,5);box(g,p>20?'#4fbf85':'#e0544a',78,179,Math.round(12*s.power/100),5);digits(g,p,98,179,'#f2e3c6',1)
+ const use=1+s.doorL+s.doorR+s.light+s.cam;for(let i=0;i<use;i++)box(g,['#4fbf85','#4fbf85','#f0c544','#e8935a','#e0544a'][i],120+i*4,178,3,8)}
 const GAMES={
  helice:{name:GNAME.helice,icon:'helice',help:L('Espacio, ↑ o clic: subir','Space, ↑ or click: fly up'),
   start:()=>({y:86,v:0,cols:[],go:false,score:0,far:0}),
@@ -189,27 +236,45 @@ const GAMES={
     if(v.mode==='eaten'){box(g,'#ffffff',x+1,y+2,2,3);box(g,'#ffffff',x+4,y+2,2,3);box(g,'#2b2833',x+1+(v.dir[0]>0?1:0),y+3,1,2);box(g,'#2b2833',x+4+(v.dir[0]>0?1:0),y+3,1,2);continue}
     const scared=s.fright&&v.mode==='chase';paint(g,CAL,x,y,scared?s.fright<40&&(n>>2)%2?'#eceae4':'#3f6fb5':v.c)}
    if(!s.over)paint(g,CHOMP[(s.me.dir[0]||s.me.dir[1])&&(n>>2)%2?1:0],MX+s.me.x,MY+s.me.y,'#d97757')
-   sparks(g,s);for(let i=0;i<s.lives-1;i++)box(g,'#d97757',4+i*6,7,4,4);digits(g,s.score,null,7,'#ffffff',1)}}}
+   sparks(g,s);for(let i=0;i<s.lives-1;i++)box(g,'#d97757',4+i*6,7,4,4);digits(g,s.score,null,7,'#ffffff',1)}},
+ turno:{name:GNAME.turno,icon:'luna',secret:true,help:L('← → puertas · ↑ cámaras, y ← → para cambiarlas · Espacio: luces','← → doors · ↑ cameras, then ← → to switch · Space: lights'),
+  start:()=>shift({night:1,score:0}),
+  step(s,i){if(s.scare){if(--s.scare===0)s.over=true;return}
+   if(s.dawn){if(--s.dawn===0)Object.assign(s,shift({night:s.night+1,score:s.score}));return}
+   s.t++;s.score=(s.night-1)*6+Math.min(6,Math.floor(s.t/HOUR));if(s.t>=6*HOUR){s.dawn=100;s.cam=false;if(s.score>topOf('turno')){records.turno=s.score;store('arcade',records)}honours();return}
+   for(const k of i.press){if(s.power<=0)break;if(k==='up')s.cam=!s.cam;else if(k==='down')s.cam=false;else if(k==='left'||k==='right'){const d=k==='left'?'doorL':'doorR';if(s.cam)s.view=(s.view+(k==='left'?3:1))%4;else s[d]=!s[d]}}
+   s.light=i.held.has('fire')&&!s.cam&&s.power>0
+   s.power=Math.max(0,s.power-(.005+(s.doorL?.016:0)+(s.doorR?.016:0)+(s.light?.03:0)+(s.cam?.008:0)))
+   if(s.power<=0){Object.assign(s,{doorL:false,doorR:false,cam:false,light:false});if(++s.dark>=s.darkAt)caught(s,0);return}
+   // Each one moves when its turn comes and the dice say so; at a door it waits a moment, then goes in or back.
+   for(const[j,b]of s.bots.entries()){if(b.room>=4){if(--b.wait<=0){if(s[b.room===4?'doorL':'doorR']){b.room=b.room===4?2:3;b.cool=Math.round(rnd(120,220))}else return caught(s,j)}continue}
+    if(--b.cool>0)continue;b.cool=Math.round(rnd(90,170));if(s.cam&&s.view===b.room||rnd(0,20)>=b.agg)continue
+    b.room=b.room===0?1:b.room===1?(j===0?2:j===1?3:Math.random()<.5?2:3):b.room===2?4:5;if(b.room>=4)b.wait=Math.round(rnd(75,135))}},
+  draw(g,s,n){if(s.scare){box(g,'#1a0306',0,0,AW,AH);mascot(g,s.who,AW/2-54+Math.round(rnd(-4,4)),30+Math.round(rnd(-4,4)),12,null,'#ff5a4f');return}
+   if(s.dawn){for(let y=0;y<AH;y+=4)box(g,mix('#2a1d4a','#f2b78c',y/AH*(1-s.dawn/100)),0,y,AW,4);digits(g,6,null,62,'#ffd34d',6);word(g,'AM',57,104,'#ffd34d',3);return}
+   if(s.cam&&s.power>0)feed(g,s,n);else guardRoom(g,s,n);nightHud(g,s)}}}
 
 const arcade={on:false,game:null,s:null,timer:0,n:0,wait:0,fresh:false,held:new Set(),press:[]}
 let records=stored('arcade',{});if(typeof records!=='object'||Array.isArray(records))records={}
 const topOf=k=>Number.isFinite(records[k])?records[k]:0
 const PADS={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',' ':'fire',Enter:'fire'}
 function onArcade(e){if(!office.floor)return false;const r=$('canvas').getBoundingClientRect(),x=(e.clientX-r.left)/office.k,y=(e.clientY-r.top)/office.k-office.floor.T;return office.floor.extras.some(c=>c.kind==='juegos'&&Math.abs(c.x-x)<=17&&y>=c.y-31&&y<=c.y+1)}
-function openArcade(){if(arcade.on)return;held.clear();if(office.pick)pick(null);if(panel.on)closePanel();arcade.on=true;arcade.game=null;arcade.s=null
+const listed=()=>Object.keys(GAMES).filter(k=>!GAMES[k].secret)
+function onGuard(e){if(!office.floor)return false;const r=$('canvas').getBoundingClientRect(),x=(e.clientX-r.left)/office.k,y=(e.clientY-r.top)/office.k-office.floor.T;return office.floor.extras.some(c=>c.kind==='vigilancia'&&Math.abs(c.x-x)<=22&&y>=c.y-30&&y<=c.y+1)}
+function openArcade(only){if(arcade.on)return;held.clear();if(office.pick)pick(null);if(panel.on)closePanel();if(mail.on)closeMail();if(notes.on)closeNotes();arcade.on=true;arcade.game=null;arcade.s=null;arcade.only=only??null
  const c=arcade.canvas=board(AW,AH),x=button('×','x',closeArcade);c.tabIndex=0;c.setAttribute('role','img');c.setAttribute('aria-label',L('La pantalla de la máquina','The arcade screen'));x.setAttribute('aria-label',L('Cerrar','Close'))
  c.onpointerdown=e=>{e.preventDefault();c.focus();if(arcade.game)arcade.press.push('fire')}
  arcade.top=el('span','topOf');arcade.note=el('p','note');arcade.menu=el('div','games')
- $('arcade').replaceChildren(el('div','fr cab',el('div','top',el('h2','','Arcade'),arcade.top,x),c,arcade.menu,arcade.note));$('arcade').hidden=false
- drawArcade();clearInterval(arcade.timer);arcade.timer=setInterval(playTick,1000/30);playTick()}
+ $('arcade').replaceChildren(el('div','fr cab',el('div','top',el('h2','',only?GAMES[only].name:'Arcade'),arcade.top,x),c,arcade.menu,arcade.note));$('arcade').hidden=false
+ drawArcade();clearInterval(arcade.timer);arcade.timer=setInterval(playTick,1000/30);if(only)play(only);playTick()}
 function closeArcade(){if(!arcade.on)return;arcade.on=false;clearInterval(arcade.timer);arcade.timer=0;arcade.held.clear();$('arcade').hidden=true;$('arcade').replaceChildren();document.activeElement?.blur()}
 function play(k){arcade.game=k;arcade.s=GAMES[k].start();arcade.wait=0;arcade.fresh=false;arcade.press=[];drawArcade();arcade.canvas.focus()}
 // What changes only between games: the menu, the record and what the keys do.
 function drawArcade(){const k=arcade.game,s=arcade.s;arcade.menu.hidden=Boolean(k);arcade.top.textContent=k?L('Récord ','Best ')+topOf(k):''
- arcade.note.textContent=!k?L('Elige un juego · Esc para salir','Pick a game · Esc to leave'):s?.over?L(`Fin · ${s.score} puntos${arcade.fresh?' · ¡nuevo récord!':''} · Espacio para otra`,`Game over · ${s.score} points${arcade.fresh?' · new best!':''} · Space to play again`):GAMES[k].help+L(' · Esc: menú',' · Esc: menu')
- if(!k){arcade.menu.replaceChildren(...Object.entries(GAMES).map(([id,G],i)=>{const b=button(el('span','key',px(G.icon),el('kbd','',String(i+1))),'tile',()=>play(id));b.append(el('b','',G.name),el('span','',L('Récord ','Best ')+topOf(id)));return b}));arcade.menu.firstChild.focus()}}
+ arcade.note.textContent=!k?L('Elige un juego · Esc para salir','Pick a game · Esc to leave'):s?.over?L(`Fin · ${s.score} puntos${arcade.fresh?' · ¡nuevo récord!':''} · Espacio para otra`,`Game over · ${s.score} points${arcade.fresh?' · new best!':''} · Space to play again`):GAMES[k].help+(arcade.only?L(' · Esc: salir',' · Esc: leave'):L(' · Esc: menú',' · Esc: menu'))
+ if(!k){arcade.menu.replaceChildren(...listed().map(id=>[id,GAMES[id]]).map(([id,G],i)=>{const b=button(el('span','key',px(G.icon),el('kbd','',String(i+1))),'tile',()=>play(id));b.append(el('b','',G.name),el('span','',L('Récord ','Best ')+topOf(id)));return b}));arcade.menu.firstChild.focus()}}
 // The screen's own menu: each game's icon, bobbing, over its key.
-function drawMenu(g,n){sky(g,n,0,.15,'#0b0912','#2a1d4a');const all=Object.values(GAMES),ink={...FLAT,d:'#1b1712',y:'#ffd34d'}
+function drawMenu(g,n){sky(g,n,0,.15,'#0b0912','#2a1d4a');const all=listed().map(k=>GAMES[k]),ink={...FLAT,d:'#1b1712',y:'#ffd34d'}
  all.forEach((G,i)=>{const row=i<4?0:1,per=row?all.length-4:Math.min(4,all.length),x=Math.round(AW*((row?i-4:i)+.5)/per)-9,y=44+row*62+Math.round(Math.sin(n/7+i*1.7)*2)
   ICONS9[G.icon].forEach((r,j)=>[...r].forEach((q,k)=>{if(q!=='.')box(g,ink[q],x+k*2,y+j*2,2,2)}));digits(g,i+1,x+7,y+24,'#f2e3c6',2)})}
 function playTick(){if(document.hidden||!arcade.on)return;arcade.n++;const g=arcade.canvas.getContext('2d'),k=arcade.game,G=GAMES[k],s=arcade.s
@@ -218,7 +283,7 @@ function playTick(){if(document.hidden||!arcade.on)return;arcade.n++;const g=arc
  else if(++arcade.wait>15&&arcade.press.includes('fire'))return play(k)
  arcade.press=[];G.draw(g,s,arcade.n);if(s.over){g.globalAlpha=.6;box(g,'#0b0912',0,0,AW,AH);g.globalAlpha=1;digits(g,s.score,null,AH/2-10,arcade.fresh?'#ffd34d':'#f2e3c6',4)}}
 addEventListener('keydown',e=>{if(!arcade.on||typing(e))return;const k=e.key.length===1?e.key.toLowerCase():e.key
- if(k==='Escape'){e.preventDefault();if(!arcade.game)return closeArcade();arcade.game=null;arcade.s=null;return drawArcade()}
- if(!arcade.game){if(/^[1-9]$/.test(k)&&Object.keys(GAMES)[k-1]){e.preventDefault();play(Object.keys(GAMES)[k-1])}return}
+ if(k==='Escape'){e.preventDefault();if(!arcade.game||arcade.only)return closeArcade();arcade.game=null;arcade.s=null;return drawArcade()}
+ if(!arcade.game){if(/^[1-9]$/.test(k)&&listed()[k-1]){e.preventDefault();play(listed()[k-1])}return}
  const p=PADS[k];if(!p)return;e.preventDefault();if(!e.repeat)arcade.press.push(p);arcade.held.add(p)})
 addEventListener('keyup',e=>{const p=PADS[e.key.length===1?e.key.toLowerCase():e.key];if(p)arcade.held.delete(p)});addEventListener('blur',()=>arcade.held.clear())

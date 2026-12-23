@@ -1,6 +1,10 @@
 // The mailbox on the office's table: what is new in the page, and a guide to all of it. Each entry can be tried
 // from here. What was last read is kept in this browser; until then the table shows a «!».
 const NEWS=[
+ {id:'pizzeria',at:'2026-12-22',icon:'luna',title:L('Pizzería nocturna','Night pizzeria'),
+  items:[L('Un mapa nuevo: una pizzería con su escenario, sus mascotas robot y una mesa de vigilancia que solo existe ahí. Dicen que de noche se oyen pasos.','A new map: a pizzeria with its stage, its robot mascots and a security desk found nowhere else. They say there are footsteps at night.'),
+   L('La Oficina estrena fotocopiadora y dispensador de agua.','The Office gets a copier and a water cooler.')],
+  act:[L('Ir a la pizzería','Go to the pizzeria'),()=>decorate({mapa:'pizzeria'})]},
  {id:'muebles',at:'2026-12-22',icon:'arcade',title:L('El arcade y el buzón, en todos los mapas','The arcade and the mailbox, in every map'),
   items:[L('Las máquinas y la mesa del buzón están ahora en cada mapa; los muebles propios de cada uno se movieron hacia las paredes.','The machines and the mailbox table are now in every map; each map\'s own furniture moved towards the walls.')]},
  {id:'tablero',at:'2026-12-22',icon:'tablero',title:L('Tablero de notas','Notes board'),

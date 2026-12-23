@@ -11,7 +11,7 @@ const NOTES={'Contexto compactado: el agente sigue con un resumen':'Context comp
 const toolText=(t,tool)=>EN&&t&&Object.hasOwn(READER,tool??'')?t.replace(...READER[tool]):t
 const cutText=t=>t?.replace(/\n… \((\d+) caracteres más\)$/,'\n… ($1 more characters)').replace(/^\[imagen\]$/gm,'[image]')
 function readerItems(items){if(EN)for(const x of items){if(x.k==='tool')x.name=toolText(x.name,x.tool);if(x.k==='note')x.text=NOTES[x.text]??x.text;if(x.k==='peer'&&x.who==='Otra sesión')x.who='Another session';if(x.more)x.more=cutText(x.more);if(x.k!=='note')x.text=cutText(x.text)}return items}
-const MOOD_EN={'Clásica':'Classic','Café de playa':'Beach café','Refugio nevado':'Snowy cabin','Lluvia en el bosque':'Forest rain','Órbita':'Orbit','Cumpleaños':'Birthday'}
+const MOOD_EN={'Medianoche en la pizzería':'Midnight at the pizzeria','Clásica':'Classic','Café de playa':'Beach café','Refugio nevado':'Snowy cabin','Lluvia en el bosque':'Forest rain','Órbita':'Orbit','Cumpleaños':'Birthday'}
 const HUES=['#d97757','#4e9bdc','#c78a2c','#4fae7b','#a582dd','#d6709b','#5aa9a5']
 // 18×12 cells: the same robot, holding what its role works with.
 const BODY=['...kkkkk...','..bbbbbbb..','..bebbbeb..','bbbebbbebbb','b.bbbbbbb.b','..bbbbbbb..','...b...b...','...b...b...']
