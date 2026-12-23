@@ -397,6 +397,106 @@ def stats():
     }
 
 
+prs = {}
+
+
+def git(where, *args):
+    """A git command's answer, or nothing when it fails."""
+    try:
+        out = subprocess.run(['git', '-C', where, *args], capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return ''
+    return out.stdout if out.returncode == 0 else ''
+
+
+def verdict(check):
+    """One CI check as gh tells it: passed, failed or still running."""
+    if (check.get('status') or 'COMPLETED').upper() != 'COMPLETED':
+        return 'pending'
+    state = (check.get('conclusion') or check.get('state') or '').upper()
+    if state in ('SUCCESS', 'NEUTRAL', 'SKIPPED'):
+        return 'pass'
+    return 'pending' if state in ('', 'PENDING', 'EXPECTED', 'QUEUED', 'IN_PROGRESS') else 'fail'
+
+
+def pull_request(where, branch):
+    """The pull request of a branch and its CI, by gh: asked at most once a minute, since it goes to GitHub."""
+    hit = prs.get((where, branch))
+    if hit and time.time() - hit[0] < 60:
+        return hit[1]
+    pr = None
+    try:
+        out = subprocess.run(['gh', 'pr', 'view', branch, '--json', 'number,title,state,isDraft,url,reviewDecision,mergedAt,statusCheckRollup'],
+                             cwd=where, capture_output=True, text=True, timeout=15)
+        if out.returncode == 0:
+            pr = json.loads(out.stdout)
+            checks = [(c.get('name') or c.get('context') or '?', verdict(c)) for c in pr.pop('statusCheckRollup') or []]
+            pr['checks'] = {v: sum(1 for _, w in checks if w == v) for v in ('pass', 'fail', 'pending')}
+            pr['checkNames'] = [list(c) for c in checks[:12]]
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pr = None
+    prs[(where, branch)] = (time.time(), pr)
+    return pr
+
+
+def worktree(where, names):
+    """What Claude Code tells of a checkout: its branch against its upstream, the changes not committed and its pull request."""
+    branch = git(where, 'branch', '--show-current').strip()
+    up = git(where, 'rev-parse', '--abbrev-ref', '@{upstream}').strip()
+    ahead = behind = 0
+    if up:
+        try:
+            ahead, behind = map(int, git(where, 'rev-list', '--left-right', '--count', 'HEAD...@{upstream}').split())
+        except ValueError:
+            pass
+    staged = unstaged = untracked = 0
+    for line in git(where, 'status', '--porcelain=v1').splitlines():
+        if line.startswith('??'):
+            untracked += 1
+        else:
+            staged += line[0] not in ' ?'
+            unstaged += line[1] != ' '
+    stat = git(where, 'diff', 'HEAD', '--shortstat')
+    num = lambda word: int((re.search(r'(\d+) ' + word, stat) or [0, 0])[1])
+    last = git(where, 'log', '-1', '--format=%s%x1f%at').strip().split('\x1f')
+    return {'path': where, 'agents': names, 'branch': branch, 'head': git(where, 'rev-parse', '--short', 'HEAD').strip(), 'upstream': up,
+            'ahead': ahead, 'behind': behind, 'staged': staged, 'unstaged': unstaged, 'untracked': untracked,
+            'added': num('insertion'), 'removed': num('deletion'), 'last': last[0] if last[0] else '', 'lastAt': int(last[1]) if len(last) > 1 else 0,
+            'pr': pull_request(where, branch) if branch else None}
+
+
+def agents_in(repo):
+    """The checkouts of a repository where agents are now, each with its agents' names; only a repository of an agent is asked."""
+    try:
+        agents = json.loads(latest['json'] or b'{}').get('agents', [])
+    except ValueError:
+        return None
+    if not repo or not any(a.get('repo') == repo for a in agents):
+        return None
+    tops = {}
+    for a in agents:
+        if a.get('repo') == repo:
+            top = git(a['cwd'], 'rev-parse', '--show-toplevel').strip() or a['cwd']
+            tops.setdefault(top, []).append(a.get('name') or '')
+    return tops
+
+
+def repo_view(repo):
+    tops = agents_in(repo)
+    if tops is None:
+        return None
+    return {'repo': repo, 'checkouts': [worktree(top, names) for top, names in sorted(tops.items())]}
+
+
+def graph(repo):
+    """The latest commits of every branch, newest first, each with its parents and its names: enough to draw the tree."""
+    if agents_in(repo) is None:
+        return None
+    out = git(repo, 'log', '--branches', '--remotes', '--tags', 'HEAD', '--date-order', '-n', '200', '--format=%H%x1f%P%x1f%D%x1f%s%x1f%an%x1f%at')
+    rows = [line.split('\x1f') for line in out.splitlines()]
+    return {'head': git(repo, 'rev-parse', 'HEAD').strip(), 'commits': [{'h': r[0], 'p': r[1].split(), 'refs': [x for x in r[2].split(', ') if x], 's': r[3], 'a': r[4], 't': int(r[5])} for r in rows if len(r) == 6]}
+
+
 roots = {}
 
 
@@ -758,6 +858,12 @@ class Page(BaseHTTPRequestHandler):
             return self.answer(latest['json'], 'application/json', "default-src 'none'")
         if url.path == '/events':
             return self.events(15 if url.query == 'slow=1' else 0)
+        if url.path in ('/git', '/graph'):
+            repo = (parse_qs(url.query).get('repo') or [''])[0]
+            body = (repo_view if url.path == '/git' else graph)(repo)
+            if body is None:
+                return self.send_error(404)
+            return self.answer(json.dumps(body, ensure_ascii=False).encode(), 'application/json', "default-src 'none'")
         if url.path == '/stats':
             return self.answer(json.dumps(stats()).encode(), 'application/json', "default-src 'none'")
         if url.path == '/folders':

@@ -1,6 +1,9 @@
 // The mailbox on the office's table: what is new in the page, and a guide to all of it. Each entry can be tried
 // from here. What was last read is kept in this browser; until then the table shows a «!».
 const NEWS=[
+ {id:'repo',at:'2026-12-23',icon:'rama',title:L('El repositorio, de un vistazo','The repository at a glance'),
+  items:[L('Junto a Stats, la pestaña Repo muestra la rama de cada agente, sus cambios sin commit, si está al día con su remoto y su pull request con el estado del CI.','Next to Stats, the Repo tab shows each agent\'s branch, its uncommitted changes, whether it is up to date with its remote and its pull request with its CI.'),L('Y con «Ver árbol de ramas» se abre el grafo de commits y ramas, como Git Graph.','And «See the branch tree» opens the graph of commits and branches, like Git Graph.')],
+  act:[L('Ver el repositorio','See the repository'),()=>openPanel('repo')]},
  {id:'stats',at:'2026-12-23',icon:'stats',title:L('Tus stats de Claude Code','Your Claude Code stats'),
   items:[L('Junto al trofeo hay una pestaña nueva con lo mismo que /stats: tokens totales, modelo favorito, sesiones, rachas, días activos, hora pico y un mapa de actividad.','Next to the trophy there is a new tab with what /stats tells: total tokens, favourite model, sessions, streaks, active days, peak hour and an activity map.')],
   act:[L('Ver mis stats','See my stats'),()=>openPanel('stats')]},

@@ -204,3 +204,48 @@ dialog{overflow:visible;padding:0}.hero{margin:0}.hero,#card .tabs,#panel .tabs{
 .stats .bar{height:6px;margin:4px 0 3px;border-radius:3px;background:#ffffff14;overflow:hidden}
 .stats .bar i{display:block;height:100%;background:#e2926a}
 .stats .fun{margin:10px 0 2px;padding:9px 12px;border-radius:14px;background:light-dark(#f6ecdf,#1c1628);font-size:13px}
+
+#panel .repo{margin-bottom:14px}
+#panel .repo>.line{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+#panel .repo h3{margin:0;font-size:14px;color:var(--fg)}
+#panel .checkout{display:grid;gap:4px;margin-top:7px;padding:10px 12px;border-radius:14px;background:light-dark(#f6ecdf,#1c1628);font-size:13px}
+#panel .checkout .line{display:flex;align-items:center;gap:7px;min-width:0}
+#panel .checkout .line b,#panel .checkout .line a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#panel .checkout .px{width:13px;height:13px;flex:none}
+#panel .checkout .facts{display:flex;flex-wrap:wrap;gap:4px 10px}
+#panel .checkout .plus{color:#4fbf85}
+#panel .checkout .minus{color:#e0544a}
+#panel .checkout .who{white-space:normal}
+#panel .pr{display:grid;gap:3px;margin-top:3px;padding-top:7px;border-top:1px solid #ffffff14}
+#panel .pr a{color:inherit;text-decoration:none;min-width:0}
+#panel .pr a:hover{text-decoration:underline}
+#panel .pr .state{flex:none;padding:1px 7px;border-radius:9px;font:700 11px ui-monospace,Menlo,monospace;color:#14111b}
+#panel .state.open{background:#4fbf85}
+#panel .state.draft{background:#9a9aa8}
+#panel .state.merged{background:#b07de0}
+#panel .state.closed{background:#e0544a}
+#panel .ci{display:flex;align-items:center;gap:6px;font-size:12.5px}
+#panel .ci .dot{width:8px;height:8px;border-radius:50%;background:#9a9aa8}
+#panel .ci.pass .dot{background:#4fbf85}
+#panel .ci.fail .dot{background:#e0544a}
+#panel .ci.pending .dot{background:#f0c544;animation:liftblink .8s steps(2) infinite}
+#arbol{position:absolute;inset:0;z-index:5;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:24px;background:#0f0c0acc;animation:fade .2s}
+#arbol[hidden]{display:none}
+#arbol .box{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;width:min(1100px,100%);height:min(720px,100%);padding:14px}
+#arbol .top{display:flex;align-items:center;gap:10px}
+#arbol h2{margin:0;flex:1;font:700 17px ui-monospace,Menlo,monospace;color:var(--gold)}
+#arbol .page{display:block;overflow:auto;padding:0}
+#arbol .commit{display:grid;grid-template-columns:auto minmax(0,1fr) 9em 9em 5.5em;align-items:center;gap:12px;height:28px;padding-right:8px;font-size:13px;white-space:nowrap}
+#arbol .commit:hover{background:#ffffff0d}
+#arbol .commit canvas{display:block}
+#arbol .what{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden}
+#arbol .subj{overflow:hidden;text-overflow:ellipsis}
+#arbol .when,#arbol .who{overflow:hidden;text-overflow:ellipsis;color:var(--mut);font-size:12px}
+#arbol code{font:12px ui-monospace,Menlo,monospace;color:var(--mut)}
+#arbol .ref{display:inline-flex;flex:none;align-items:center;overflow:hidden;border:1px solid #4e9bdc;border-radius:5px;font:600 11.5px ui-monospace,Menlo,monospace}
+#arbol .ref b{padding:1px 6px;font-weight:600}
+#arbol .ref i{padding:1px 6px;border-left:1px solid #4e9bdc;color:var(--mut)}
+#arbol .ref.head b{background:#4e9bdc;color:#0d0a08}
+#arbol .ref.remote{padding:1px 6px;border-color:#6d5894;color:var(--mut);font-style:italic}
+#arbol .ref.label{padding:1px 6px;border-color:#f0c544;color:#f0c544}
+@media (max-width:760px){#arbol .commit{grid-template-columns:auto minmax(0,1fr) auto}#arbol .who,#arbol .when{display:none}}
