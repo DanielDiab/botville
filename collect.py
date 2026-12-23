@@ -605,6 +605,19 @@ def snapshot(known):
     return {'agents': agents, 'repos': repos, 'apps': apps(), 'home': os.path.expanduser('~')}
 
 
+WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'web')
+INCLUDE = re.compile(r'/\*@include ([\w.-]+)\*/\n')
+
+
+def page():
+    """web/page.html with each of its parts in its place: one answer, as before, read again at each visit."""
+    def part(m):
+        with open(os.path.join(WEB, m[1])) as fh:
+            return fh.read()
+    with open(os.path.join(WEB, 'page.html')) as fh:
+        return INCLUDE.sub(part, fh.read())
+
+
 class Page(BaseHTTPRequestHandler):
     def do_GET(self):
         # Only a page opened as localhost may read this: another site's name pointed here is refused.
@@ -622,9 +635,7 @@ class Page(BaseHTTPRequestHandler):
         if self.path != '/':
             return self.send_error(404)
         nonce = secrets.token_urlsafe(16)
-        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'page.html')) as fh:
-            page = fh.read().replace('__NONCE__', nonce)
-        self.answer(page.encode(), 'text/html', f"default-src 'none'; connect-src 'self'; script-src 'nonce-{nonce}'; "
+        self.answer(page().replace('__NONCE__', nonce).encode(), 'text/html', f"default-src 'none'; connect-src 'self'; script-src 'nonce-{nonce}'; "
                     f"style-src 'nonce-{nonce}'; base-uri 'none'; form-action 'none'")
 
     def events(self, pause):
