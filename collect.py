@@ -1,7 +1,7 @@
 """Follows the local Claude Code sessions and prints one JSON snapshot per line.
 
 Reads ~/.claude/sessions/*.json (who is alive and its status) and the tail of each transcript,
-incrementally: a transcript can weigh more than 1 GB. It never writes anything. The same snapshot is
+incrementally: a transcript can weigh more than 1 GB. It never writes in them. The same snapshot is
 served as a page on this machine alone (http://localhost:4777), for an app that draws no panes.
 """
 import glob, json, os, re, secrets, shlex, signal, subprocess, sys, threading, time
@@ -9,7 +9,7 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlsplit
 
-import chat
+import avisos, chat, pide
 
 HOME = os.path.expanduser(os.environ.get('CLAUDE_CONFIG_DIR') or '~/.claude')
 SELF = sys.argv[1] if len(sys.argv) > 1 else ''
@@ -17,6 +17,10 @@ SELF = sys.argv[1] if len(sys.argv) > 1 else ''
 LEAD = sys.argv[3].strip() if len(sys.argv) > 3 else ''
 # The tokens SELF's conversation may hold before it is compacted, as the engine says it.
 WINDOW = int(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].isdigit() else 0
+# The language of what this process says by itself, and whether it notifies: the page has its own switches.
+ENGLISH = len(sys.argv) > 4 and sys.argv[4] == 'en'
+NOTIFY = len(sys.argv) > 5 and sys.argv[5] == 'avisos' and sys.platform == 'darwin'
+serving = threading.Event()  # of several readers, only the one that serves the page notifies
 compacted = {}  # model -> the most tokens another session held when it was compacted by itself
 ROLES = (('main', 'lead'), ('dev', 'code'), ('design', 'design'), ('diseñ', 'design'), ('spec', 'spec'),
          ('backend', 'server'), ('review', 'review'), ('qa', 'review'))
@@ -99,6 +103,7 @@ class Session:
         self.tokens, self.files, self.ended, self.isSelf = {}, [], None, False
         # All it has done in what was read of its transcript, not in this task alone.
         self.did, self.turns, self.compacts, self.touched = dict.fromkeys(SKILLS, 0), 0, 0, set()
+        self.pending = {}  # tool call id -> its name, its input and when: those without a result yet
 
     def start(self, title, at, by):
         self.task, self.mark, self.tokens, self.files = {'title': title, 'at': at, 'by': by}, None, {}, []
@@ -152,6 +157,7 @@ class Session:
         elif kind == 'system' and e.get('subtype') == 'turn_duration':
             self.ended = at
             self.turns += 1
+            self.pending.clear()
         elif kind == 'system' and e.get('subtype') == 'compact_boundary':
             info = e.get('compactMetadata') or {}
             self.compacts += 1
@@ -163,6 +169,13 @@ class Session:
             if a.get('type') == 'queued_command':
                 self.queued(a, at, lead)
         elif kind == 'user':
+            content = (e.get('message') or {}).get('content')
+            results = [b.get('tool_use_id') for b in content if isinstance(b, dict) and b.get('type') == 'tool_result'] if isinstance(content, list) else []
+            for call in results:
+                self.pending.pop(call, None)
+            # The person wrote: nothing from before waits any more.
+            if not results and not e.get('isMeta'):
+                self.pending.clear()
             result = e.get('toolUseResult')
             if isinstance(result, dict) and result.get('msg_id'):
                 quoted = re.match(r'“(.*?)” →', str(result.get('message', '')), re.S)
@@ -215,6 +228,7 @@ class Session:
             if block.get('type') != 'tool_use':
                 continue
             name, args = block.get('name', ''), block.get('input') or {}
+            self.pending[block.get('id')] = (name, args, at)
             found = MARK.match(str(args.get('command', ''))) if name == 'Bash' else None
             if found:
                 done, total = int(found[1]), int(found[2])
@@ -239,7 +253,7 @@ class Session:
             'isSelf': sid == SELF, 'status': info.get('status') or 'busy',
             'since': (info.get('statusUpdatedAt') or 0) / 1000, 'cwd': info.get('cwd', ''), 'repo': repo_of(info.get('cwd', '')),
             'task': self.task and {k: self.task[k] for k in ('title', 'at', 'by')},
-            'mark': self.mark, 'act': self.act, 'said': self.said, 'ctx': self.ctx, 'model': self.model,
+            'ask': pide.asking(info, list(self.pending.values()), repo_of(info.get('cwd', '')), pide.noted(HOME, info)), 'mark': self.mark, 'act': self.act, 'said': self.said, 'ctx': self.ctx, 'model': self.model,
             'tokens': sum(self.tokens.values()), 'files': [os.path.basename(f) for f in self.files][-6:],
             'role': 'lead' if LEAD and info.get('name') == LEAD else next((role for word, role in ROLES if word in str(info.get('name', '')).lower()), 'none'),
             'place': locate(info)['kind'], 'queue': list(outbox.get(sid, [])),
@@ -834,6 +848,10 @@ def snapshot(known):
         s.path, s.isSelf = s.path or transcript(info), info['sessionId'] == SELF
         if s.path:
             s.read(LEAD)
+            # The status may come a moment before what is asked is written.
+            if info.get('status') == 'waiting' and not s.pending and time.time() - (info.get('statusUpdatedAt') or 0) / 1000 < 2 and not pide.noted(HOME, info):
+                time.sleep(.6)
+                s.read(LEAD)
     repos = [r for r in map(repo, sorted({i.get('cwd', '') for i in infos if i.get('cwd')})) if r]
     agents = [known[i['sessionId']].view(i) for i in infos]
     for a in agents:
@@ -863,7 +881,8 @@ class Page(BaseHTTPRequestHandler):
         if url.path == '/data':
             return self.answer(latest['json'], 'application/json', "default-src 'none'")
         if url.path == '/events':
-            return self.events(15 if url.query == 'slow=1' else 0)
+            query = parse_qs(url.query)
+            return self.events(15 if 'slow' in query else 0, 'avisa' in query)
         if url.path in ('/git', '/graph'):
             repo = (parse_qs(url.query).get('repo') or [''])[0]
             body = (repo_view if url.path == '/git' else graph)(repo)
@@ -882,10 +901,12 @@ class Page(BaseHTTPRequestHandler):
         self.answer(page().replace('__NONCE__', nonce).encode(), 'text/html', f"default-src 'none'; connect-src 'self'; script-src 'nonce-{nonce}'; "
                     f"style-src 'nonce-{nonce}'; base-uri 'none'; form-action 'none'")
 
-    def events(self, pause):
+    def events(self, pause, notifies):
         # Each change as it comes, over one connection that lasts while the page is open.
         self.head(200, 'text/event-stream', "default-src 'none'")
         seen, until = None, time.time() + RENEW
+        if notifies:
+            avisos.pages.add(self.connection)
         try:
             self.wfile.write(b'retry: 500\n\n')
             while time.time() < until:
@@ -897,6 +918,8 @@ class Page(BaseHTTPRequestHandler):
                 time.sleep(pause)
         except OSError:
             pass
+        finally:
+            avisos.pages.discard(self.connection)
 
     def do_POST(self):
         # What the person does from the page, messages included, as they asked for. Another site cannot reach this
@@ -960,7 +983,9 @@ def serve():
     # The copy a reload replaces may hold the port for a moment.
     while True:
         try:
-            return ThreadingHTTPServer(('127.0.0.1', PORT), Page).serve_forever()
+            page = ThreadingHTTPServer(('127.0.0.1', PORT), Page)
+            serving.set()
+            return page.serve_forever()
         except OSError:
             time.sleep(3)
 
@@ -994,6 +1019,8 @@ def main():
         if now != last or time.time() - printed > 10:
             print(json.dumps(now, ensure_ascii=False), flush=True)
             last, printed = json.loads(json.dumps(now)), time.time()
+        if NOTIFY and serving.is_set():
+            avisos.watch(now['agents'], PORT, ENGLISH)
         if '--once' in sys.argv:
             return
         for sid in list(outbox):

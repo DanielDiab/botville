@@ -42,6 +42,8 @@ claude plugin uninstall agentes@mod-agentes
 claude plugin marketplace remove mod-agentes
 ```
 
+Y borra la carpeta `~/Library/Application Support/Botville`, donde está la miniapp de los avisos.
+
 ## Usar
 
 1. Escribe `/botville` (o `/agentes`) en **una** de tus sesiones. Esa sesión lee a las demás; las otras no gastan nada.
@@ -50,6 +52,7 @@ claude plugin marketplace remove mod-agentes
 
 ## En la oficina
 
+- **Qué te pide cada agente:** cuando uno espera, ves la pregunta con sus opciones, o la herramienta con el comando o el archivo exactos, en el Radar, su ficha, la barra y el aviso. Se resalta lo que puede borrar, un `push --force` y lo que escribe fuera del proyecto. Es una ayuda que sale de leer el texto: que no haya marca no significa que sea seguro. Se responde en su sesión. Si no se puede saber qué pide, lo dice; pasa sobre todo con sesiones abiertas antes de instalar o actualizar Botville.
 - **Repo:** la rama de cada agente, sus cambios sin commit, si está al día con su remoto y su pull request con el CI. También dibuja el árbol de ramas. El pull request y el CI necesitan [`gh`](https://cli.github.com) con tu sesión iniciada.
 - **Stats:** lo mismo que `/stats`: tokens, modelo favorito, sesiones, rachas, hora pico y un mapa de actividad.
 - **Un piso por repositorio:** mira a todos los agentes o solo a los que trabajan en un repositorio.
@@ -64,7 +67,8 @@ claude plugin marketplace remove mod-agentes
 - Señales: `!` te necesita, `✓` acaba de terminar, `Zzz` lleva más de dos horas libre.
 - **Decorar la oficina** cambia el mapa (siete: oficina, cafetería, biblioteca, invernadero, nave, pizzería nocturna y un salón arcade que se gana jugando), la vista, la hora, el clima, las paredes, el piso, la fiesta, los gorros, la mascota y tu personaje. Se guarda en el navegador.
 - **Idioma:** el botón EN/ES, arriba a la derecha, cambia la página. El del panel está en las opciones del mod.
-- **Avisos** enciende un sonido y una notificación del navegador mientras la página esté abierta.
+- **Avisos de macOS:** te avisan cuando un agente te necesita o termina, aunque la página esté cerrada, mientras siga abierta la sesión que la mantiene. Al tocar uno vas a esa sesión; si no se puede traer al frente, se abre la página. La primera vez, macOS pregunta si «Botville» puede avisarte. Si se te pasó la pregunta, actívalo en Ajustes del Sistema → Notificaciones → Botville. Hasta entonces, o si tu Mac no tiene las herramientas de desarrollo de Apple (`xcode-select --install`), el aviso sale a nombre del Editor de Scripts y al tocarlo no te lleva a la sesión. Se apagan en la opción «Avisos de macOS» del mod o en Ajustes del Sistema → Notificaciones.
+- **Avisos** de la página enciende un sonido y una notificación del navegador. Mientras esa página avisa, los de macOS callan para no repetirse.
 - **Juegos:** siete en el arcade y tres con las mascotas en el jardín; sus récords desbloquean premios.
 
 ## Ghostty y VS Code
@@ -94,7 +98,7 @@ Un `claude` abierto en la terminal integrada de VS Code se puede ver y cerrar, y
 
 ## Privacidad
 
-Lee los archivos de Claude Code de tu equipo (`~/.claude`) y no escribe en ellos. **La pestaña Repo consulta GitHub** con `gh` y tu cuenta para ver el pull request y el CI de las ramas de tus agentes. Todo lo demás se queda en tu equipo. La página solo se abre desde tu propio equipo y otra web no puede usarla. **Otro programa de tu equipo sí podría**: lo que llega desde la página a un agente cuenta como escrito por ti. Los mensajes que envías a tus agentes gastan tokens como cualquier otro.
+Lee los archivos de Claude Code de tu equipo (`~/.claude`) y no los modifica. Mientras un agente espera, el mod apunta qué pide en su propia carpeta (`~/.claude/plugins/data`) y lo borra al acabar el turno; nunca responde por ti. Los avisos muestran ese texto, también con la pantalla bloqueada si tu Mac enseña ahí las previsualizaciones. **La pestaña Repo consulta GitHub** con `gh` y tu cuenta para ver el pull request y el CI de las ramas de tus agentes. Todo lo demás se queda en tu equipo. La página solo se abre desde tu propio equipo y otra web no puede usarla. **Otro programa de tu equipo sí podría**: lo que llega desde la página a un agente cuenta como escrito por ti. Los mensajes que envías a tus agentes gastan tokens como cualquier otro.
 
 ## Para colaborar
 

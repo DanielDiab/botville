@@ -45,6 +45,9 @@ const context = (agent: Agent) =>
     ? `${Math.round((agent.ctx / agent.window) * 100)} % ${L('de', 'of')} ${agent.isEstimate ? '≈' : ''}${short(agent.window)}`
     : `${short(agent.ctx)}, ${L('límite desconocido', 'unknown limit')}`
 
+// What it asks for, in one line; the page shows all of it.
+const brief = (agent: Agent) => agent.ask?.brief[isEnglish ? 'en' : 'es'] ?? L('espera tu respuesta', 'waiting for your answer')
+
 const isFinished = (agent: Agent) => agent.mark !== null && agent.mark.done === agent.mark.total
 
 // The status each session had, to say once when one stops or asks for the person.
@@ -52,6 +55,40 @@ const before = new Map<string, string>()
 let isRunning = false
 // The session that hands out the work, as the person named it in the mod's options.
 let lead = ''
+// Whether the reader posts notifications of macOS, so they come with the page closed too.
+let notifies = true
+
+// What a tool would write is left out: only where it writes is shown.
+const HEAVY = ['content', 'new_string', 'old_string', 'edits', 'new_source']
+
+// Who asked last: a subagent's id, or '' for the session's own agent.
+let asker = ''
+
+/** The folder where each session leaves what it is asking for, so the reader can tell it. */
+async function folder($: EngineInterface) {
+  return `${(await $.process.hookEnv()).CLAUDE_PLUGIN_DATA}/pide`
+}
+
+/**
+ * Notes what this session asks the person for. The transcript often gets it only once it is answered. It only
+ * listens: a failure here is swallowed, for nothing may stand between the person and the question.
+ */
+async function note($: EngineInterface, tool: string, input: unknown, by: string) {
+  asker = by
+  try {
+    const kept = Object.fromEntries(Object.entries((input ?? {}) as Record<string, unknown>).filter(([key]) => !HEAVY.includes(key)))
+    const at = (await $.clock.now()) / 1000
+    await $.fs.write(`${await folder($)}/${await $.session.id()}.json`, JSON.stringify({ at, tool, input: kept, isSubagent: by !== '' }))
+  } catch {}
+}
+
+/** Forgets it: the turn of who asked is over, or the session is. */
+async function forget($: EngineInterface) {
+  try {
+    const path = `${await folder($)}/${await $.session.id()}.json`
+    if (await $.fs.exists(path)) await $.fs.remove(path)
+  } catch {}
+}
 
 function announce($: EngineInterface, agents: readonly Agent[]) {
   for (const agent of agents) {
@@ -59,7 +96,7 @@ function announce($: EngineInterface, agents: readonly Agent[]) {
     const is = group(agent)
     before.set(agent.id, is)
     if (agent.isSelf || was === undefined || was === is) continue
-    if (is === 'needs') $.ui.toast(`${agent.name} ${L('te necesita', 'needs you')}`, { timeoutMs: 8000 })
+    if (is === 'needs') $.ui.toast(`${agent.name} ${L('te necesita', 'needs you')}: ${brief(agent)}`, { timeoutMs: 8000 })
     if (is === 'idle') $.ui.toast(`${agent.name} ${L('terminó', 'finished')}: ${agent.task?.title ?? L('su turno', 'its turn')}`)
   }
 }
@@ -72,7 +109,7 @@ async function follow($: EngineInterface) {
     const { context } = await $.session.usage({ breakdown: 'summary' })
     // The model's whole window: `collect.py` uses it only when settings.json sets no smaller one.
     const window = context.breakdown?.rawMaxTokens ?? context.window
-    const argv = ['python3', `${$.plugin.root}/collect.py`, await $.session.id(), `${window}`, lead]
+    const argv = ['python3', `${$.plugin.root}/collect.py`, await $.session.id(), `${window}`, lead, isEnglish ? 'en' : 'es', notifies ? 'avisos' : '']
     // The reader also serves the page: a reload of this module starts a new one, with its last code.
     let rest = ''
     for await (const piece of $.process.spawn({ argv })) {
@@ -116,7 +153,7 @@ async function report($: EngineInterface) {
   const surfaces = await $.session.surfaces()
   const rows = now.agents.map(agent => {
     const is = group(agent)
-    const doing = is === 'running' ? (agent.act?.text ?? L('pensando', 'thinking')) : is === 'needs' ? L('espera tu respuesta', 'waiting for your answer') : L('libre', 'free')
+    const doing = is === 'running' ? (agent.act?.text ?? L('pensando', 'thinking')) : is === 'needs' ? `${L('espera tu respuesta', 'waiting for your answer')}: ${brief(agent)}` : L('libre', 'free')
     const progress =
       agent.mark === null
         ? L('avance sin declarar', 'no progress declared')
@@ -145,6 +182,7 @@ async function toggle($: EngineInterface) {
 
 export const register: Register = (on, options) => {
   lead = String(options.coordinador ?? '')
+  notifies = options.avisos !== false
   isEnglish = /^en/i.test(String(options.idioma ?? '').trim())
 
   on('session.start', async ($, e, next) => {
@@ -162,6 +200,22 @@ export const register: Register = (on, options) => {
     // After a reload with the pane up, the reader goes on.
     if ((await $.ui.panes()).some(pane => pane.id === PANE)) void follow($)
 
+    return next(e)
+  })
+
+  // Heard and passed on as it came: the person answers, in the session, as always.
+  on('classic.PermissionRequest', async ($, e, next) => {
+    const noted = note($, e.tool_name, e.tool_input, String(e.agent_id ?? ''))
+    const answer = await next(e)
+    await noted
+    return answer
+  })
+  on('turn.complete', async ($, e, next) => {
+    if ((e.agentId ?? '') === asker) await forget($)
+    return next(e)
+  })
+  on('session.end', async ($, e, next) => {
+    await forget($)
     return next(e)
   })
 
@@ -233,6 +287,11 @@ export const register: Register = (on, options) => {
                   : `${L('Libre desde hace', 'Free for')} ${age(now.at - agent.since)}`}
               {agent.subagents > 0 ? ` · ${agent.subagents} ${L('subagentes', 'subagents')}` : ''}
             </Text>
+            {is === 'needs' && (
+              <Text wrap={isOpen ? 'wrap' : 'truncate-end'} color="warning">
+                {brief(agent)}
+              </Text>
+            )}
             {agent.mark !== null && (
               <Box flexDirection="column">
                 <Text wrap="truncate-end">

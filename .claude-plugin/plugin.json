@@ -1,6 +1,6 @@
 {
   "name": "agentes",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Your local Claude Code sessions in a cozy pixel-art office: watch, message and manage your agents. En español e inglés.",
   "types": "./types/index.d.ts",
   "userConfig": {
@@ -16,6 +16,13 @@
       "title": "Panel language / Idioma del panel",
       "description": "«es» o «en». The web page has its own switch, at the top right.",
       "default": "es",
+      "required": false
+    },
+    "avisos": {
+      "type": "boolean",
+      "title": "Avisos de macOS / macOS notifications",
+      "description": "Avisa cuando un agente te necesita o termina, aunque la página esté cerrada. Notifies when an agent needs you or finishes, with the page closed too.",
+      "default": true,
       "required": false
     }
   },
