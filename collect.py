@@ -339,21 +339,26 @@ def count():
                 tally['read'][path] = min(at, size)
                 continue
             try:
+                # One line at a time, as Session.read: a transcript can weigh more than 1 GB.
                 with open(path, 'rb') as fh:
                     fh.seek(at)
-                    chunk = fh.read()
+                    for raw in fh:
+                        if not raw.endswith(b'\n'):
+                            break
+                        at += len(raw)
+                        count_line(raw)
             except OSError:
-                continue
-            end = chunk.rfind(b'\n') + 1
-            tally['read'][path] = at + end
-            for line in chunk[:end].splitlines():
-                count_line(line)
+                pass
+            tally['read'][path] = at
         tally['ready'] = True
 
 
 def stats():
     """The same as /stats in Claude Code, from the tally: tokens by model, sessions, days, streaks and hours."""
     if not tally['ready']:
+        # Reading them all takes seconds and memory: only once someone asks. The page asks again until it is ready.
+        if not counting.locked():
+            threading.Thread(target=count, daemon=True).start()
         return {'ready': False}
     count()
     models = {m: dict(r) for m, r in tally['models'].items()}
@@ -951,7 +956,6 @@ class Page(BaseHTTPRequestHandler):
 
 
 def serve():
-    threading.Thread(target=count, daemon=True).start()
     # The copy a reload replaces may hold the port for a moment.
     while True:
         try:
