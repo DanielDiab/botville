@@ -32,7 +32,7 @@ const NEWS=[
    L('El cuadro de la ficha de un agente se amplía arrastrando su borde izquierdo; doble clic para alternar.','An agent card\'s box widens by dragging its left edge; double click to switch.'),
    L('La firma de la oficina lleva a sus dos autores.','The office signature links to both of its authors.')]},
  {id:'premios',at:'2026-12-22',icon:'logros',title:L('Logros y premios del arcade','Arcade feats and prizes'),
-  items:[L('18 logros nuevos. Casi todos desbloquean algo: mascotas, gorros, ropa, vistas, paredes, pisos, alfombras y dos mapas.','18 new feats. Nearly all unlock something: pets, hats, clothes, views, walls, floors, rugs and two maps.'),
+  items:[L('18 logros nuevos. Casi todos desbloquean algo: mascotas, gorros, ropa, vistas, paredes, pisos, alfombras y un mapa.','18 new feats. Nearly all unlock something: pets, hats, clothes, views, walls, floors, rugs and a map.'),
    L('Lo bloqueado se ve en Decorar y en Ropa, con lo que pide.','What is locked shows in Decorate and Clothes, with what it asks for.')],
   act:[L('Ver los logros','See the feats'),()=>openPanel('logros')]},
  {id:'arcade',at:'2026-12-22',icon:'arcade',title:L('Arcade: 7 juegos','Arcade: 7 games'),
@@ -61,6 +61,7 @@ const GUIDE=[
  ['arcade',L('Arcade','Arcade'),L('Las máquinas de la oficina tienen 7 juegos; sus récords ganan logros y premios.','The office machines hold 7 games; their records win feats and prizes.'),'E',()=>openArcade()],
  ['pata',L('Jardín','Garden'),L('Por la puerta de la pared: todas tus mascotas desbloqueadas pasean ahí. Acaricia una y te sigue; en su casita hay 3 juegos que ganan más mascotas.','Through the door in the wall: all your unlocked pets walk there. Pat one and it follows you; their house holds 3 games that win more pets.'),'E',()=>goGarden(true)],
  ['avisos',L('Avisos','Alerts'),L('Un sonido y una notificación cuando un agente te necesita o termina. Se encienden en la barra lateral.','A sound and a notification when an agent needs you or finishes. Turn them on in the sidebar.')],
+ ['candado',L('Privacidad','Privacy'),L('La pestaña Repo consulta GitHub con gh para ver el pull request y el CI de cada rama. Todo lo demás se queda en tu equipo.','The Repo tab asks GitHub, through gh, for each branch\'s pull request and CI. Everything else stays on your computer.')],
  ['lista',L('Atajos','Shortcuts'),L('WASD caminar · E usar lo que está cerca · Enter escribir · M misiones · R radar · B bitácora · N nuevo agente · 1–9 elegir agente · Esc cerrar.','WASD walk · E use what is near · Enter write · M missions · R radar · B log · N new agent · 1–9 pick an agent · Esc close.')]]
 const mail={on:false,tab:'novedades'},readMail=()=>stored('buzon',null)
 const unreadMail=()=>{const at=NEWS.findIndex(n=>n.id===readMail());return at<0?NEWS.length:at}

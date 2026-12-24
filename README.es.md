@@ -50,6 +50,9 @@ claude plugin marketplace remove mod-agentes
 
 ## En la oficina
 
+- **Repo:** la rama de cada agente, sus cambios sin commit, si está al día con su remoto y su pull request con el CI. También dibuja el árbol de ramas. El pull request y el CI necesitan [`gh`](https://cli.github.com) con tu sesión iniciada.
+- **Stats:** lo mismo que `/stats`: tokens, modelo favorito, sesiones, rachas, hora pico y un mapa de actividad.
+- **Un piso por repositorio:** mira a todos los agentes o solo a los que trabajan en un repositorio.
 - Pulsa un robot para verlo de cerca: su estado y su vestuario (color, sombrero, ropa, cara, objeto y apodo). Con ← y → pasas al siguiente. La ropa se guarda en el navegador.
 - **Tu personaje** camina con WASD o las flechas; `E` usa lo que tiene cerca. `M` misiones, `R` radar, `B` bitácora, `N` nuevo agente, `1`-`9` ver un agente.
 - **Barra de mando:** elige un agente, escribe y Enter lo envía. Si está ocupado, espera en su cola (se pierde si cierras la sesión que mantiene la página). Con ＋, lo que escribas crea un agente con esa tarea; con el icono de los dos robots va a todos los libres. Con el cuadro vacío y el agente trabajando, el mismo botón lo para. Compactar, abrir su sesión y cerrarlo están en su pestaña «Estado». Solo en Ghostty: en VS Code el texto queda escrito y Enter lo pulsas tú, o puedes pasar la conversación a Ghostty.
@@ -59,9 +62,10 @@ claude plugin marketplace remove mod-agentes
 - **＋ Nuevo agente**, o un escritorio vacío, abre una sesión en Ghostty o en VS Code. Empieza con la tarea que le des; en VS Code la envías tú.
 - **Cerrar agente** termina la sesión; su conversación queda guardada y se puede reabrir. Los que duermen se cierran juntos.
 - Señales: `!` te necesita, `✓` acaba de terminar, `Zzz` lleva más de dos horas libre.
-- **Decorar la oficina** cambia el mapa (oficina, cafetería, biblioteca, invernadero o nave), la vista, la hora, el clima, las paredes, el piso, la fiesta, los gorros, la mascota y tu personaje. Se guarda en el navegador.
+- **Decorar la oficina** cambia el mapa (siete: oficina, cafetería, biblioteca, invernadero, nave, pizzería nocturna y un salón arcade que se gana jugando), la vista, la hora, el clima, las paredes, el piso, la fiesta, los gorros, la mascota y tu personaje. Se guarda en el navegador.
 - **Idioma:** el botón EN/ES, arriba a la derecha, cambia la página. El del panel está en las opciones del mod.
 - **Avisos** enciende un sonido y una notificación del navegador mientras la página esté abierta.
+- **Juegos:** siete en el arcade y tres con las mascotas en el jardín; sus récords desbloquean premios.
 
 ## Ghostty y VS Code
 
@@ -90,7 +94,11 @@ Un `claude` abierto en la terminal integrada de VS Code se puede ver y cerrar, y
 
 ## Privacidad
 
-Lee los archivos de Claude Code de tu equipo (`~/.claude`), no escribe en ellos y no envía nada fuera. La página solo se abre desde tu propio equipo y otra web no puede usarla. **Otro programa de tu equipo sí podría**: lo que llega desde la página a un agente cuenta como escrito por ti. Los mensajes que envías a tus agentes gastan tokens como cualquier otro.
+Lee los archivos de Claude Code de tu equipo (`~/.claude`) y no escribe en ellos. **La pestaña Repo consulta GitHub** con `gh` y tu cuenta para ver el pull request y el CI de las ramas de tus agentes. Todo lo demás se queda en tu equipo. La página solo se abre desde tu propio equipo y otra web no puede usarla. **Otro programa de tu equipo sí podría**: lo que llega desde la página a un agente cuenta como escrito por ti. Los mensajes que envías a tus agentes gastan tokens como cualquier otro.
+
+## Para colaborar
+
+Sube `version` en `.claude-plugin/plugin.json` en cada entrega. Claude Code compara ese número: si no cambia, quien ya tiene Botville instalado no recibe la actualización.
 
 ## Autor
 

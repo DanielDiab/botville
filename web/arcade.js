@@ -5,7 +5,7 @@ const GNAME={helice:L('Hélice','Propeller'),serpiente:L('Serpiente','Snake'),bi
 const GARDEN=['golosinas','rebano','saltos']
 const PRIZES={ficha:['partidas',1,'arcade',L('Primera ficha','First coin')],piloto:['helice',10,'helice',L('Piloto','Pilot'),'hat','helice'],as:['helice',30,'helice',L('As del aire','Flying ace'),'mascota','dron'],
  encantador:['serpiente',20,'serpiente',L('Encantador de serpientes','Snake charmer'),'mascota','serpiente'],anaconda:['serpiente',40,'serpiente','Anaconda','pared','neon'],
- despegue:['bichos',500,'bicho',L('Despegue','Lift-off'),'mapa','nave'],cazador:['bichos',1000,'bicho',L('Cazador de bugs','Bug hunter'),'vista','nebulosa'],cero:['bichos',2500,'bicho',L('Cero bugs','Zero bugs'),'hat','antenas'],
+ despegue:['bichos',500,'bicho',L('Despegue','Lift-off'),'item','cohete'],cazador:['bichos',1000,'bicho',L('Cazador de bugs','Bug hunter'),'vista','nebulosa'],cero:['bichos',2500,'bicho',L('Cero bugs','Zero bugs'),'hat','antenas'],
  demoledor:['muros',300,'muros',L('Demoledor','Wrecker'),'piso','damero'],sinmuros:['muros',1500,'muros',L('Sin muros','No walls left'),'face','gafas3d'],
  peaton:['cruce',50,'cruce',L('Peatón seguro','Safe walker'),'mascota','tortuga'],pasillo:['cruce',200,'cruce',L('Rey del pasillo','Hallway king'),'hat','casco'],
  apilador:['bloques',150,'bloques',L('Apilador','Stacker'),'alfombra','arcoiris'],bodega:['bloques',500,'bloques',L('Jefe de bodega','Warehouse boss'),'top','pixel'],
