@@ -281,7 +281,7 @@ def status(cwd):
     return {'name': os.path.basename(cwd), 'branch': head[3:].split('...')[0], 'changes': len(changes)}
 
 
-TRANSCRIPTS = os.path.expanduser('~/.claude/projects')
+TRANSCRIPTS = os.path.join(HOME, 'projects')
 tally = {'read': {}, 'seen': set(), 'asked': set(), 'models': {}, 'days': {}, 'hours': [0] * 24, 'sessions': {}, 'tools': 0, 'messages': 0, 'ready': False}
 counting = threading.Lock()
 
@@ -363,7 +363,7 @@ def stats():
     first = min((v[0] for v in tally['sessions'].values()), default=None)
     # The transcripts Claude Code already deleted live on only in its own summary: it is added while it ends before them.
     try:
-        with open(os.path.expanduser('~/.claude/stats-cache.json')) as fh:
+        with open(os.path.join(HOME, 'stats-cache.json')) as fh:
             old = json.load(fh)
         if old.get('lastComputedDate') and (not days or old['lastComputedDate'] < min(days)):
             for m, r in (old.get('modelUsage') or {}).items():
@@ -401,9 +401,9 @@ prs = {}
 
 
 def git(where, *args):
-    """A git command's answer, or nothing when it fails."""
+    """A git command's answer, or nothing when it fails. It takes no optional locks: an agent may be using git there."""
     try:
-        out = subprocess.run(['git', '-C', where, *args], capture_output=True, text=True, timeout=10)
+        out = subprocess.run(['git', '--no-optional-locks', '-C', where, *args], capture_output=True, text=True, timeout=10)
     except (OSError, subprocess.SubprocessError):
         return ''
     return out.stdout if out.returncode == 0 else ''
@@ -456,7 +456,8 @@ def worktree(where, names):
         else:
             staged += line[0] not in ' ?'
             unstaged += line[1] != ' '
-    stat = git(where, 'diff', 'HEAD', '--shortstat')
+    # diff rewrites the index by itself even without optional locks, unless told not to.
+    stat = git(where, '-c', 'diff.autoRefreshIndex=false', 'diff', 'HEAD', '--shortstat')
     num = lambda word: int((re.search(r'(\d+) ' + word, stat) or [0, 0])[1])
     last = git(where, 'log', '-1', '--format=%s%x1f%at').strip().split('\x1f')
     return {'path': where, 'agents': names, 'branch': branch, 'head': git(where, 'rev-parse', '--short', 'HEAD').strip(), 'upstream': up,
