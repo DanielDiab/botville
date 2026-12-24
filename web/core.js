@@ -57,6 +57,17 @@ const share=a=>a.window?a.ctx/a.window:0
 function context(u){const n=el('span','mut',showIf(u,look(u,el('b','',say(u,a=>Math.round(share(a)*100)+' %')),a=>share(a)>=.8?'bad':share(a)>=.6?'warn':'ok'),a=>a.window),
   say(u,a=>a.window?L(` de ${a.isEstimate?'≈':''}${short(a.window)} · ${short(a.ctx)} usados`,` of ${a.isEstimate?'≈':''}${short(a.window)} · ${short(a.ctx)} used`):L(`${short(a.ctx)} usados, límite desconocido`,`${short(a.ctx)} used, unknown limit`)))
  u.push(a=>{n.title=!a.window?'':a.isEstimate?L('Límite estimado con el tamaño al que este modelo se compactó antes','Limit estimated from the size at which this model compacted before'):L('Tamaño al que se compacta esta conversación','Size at which this conversation compacts')});return n}
+// What a session that waits asks for. Its words come from the agent: they are put as text, never as markup.
+const brief=a=>a.ask?.brief[EN?'en':'es']??L('Espera tu respuesta.','Waiting for your answer.')
+const RISKS={borra:L('Puede borrar','May delete'),fuerza:'push --force',fuera:L('Escribe fuera del proyecto','Writes outside the project')}
+function askBox(a){const k=a.ask;if(!k)return null;if(!k.items.length)return el('div','asks',el('p','mut',brief(a)))
+ return el('div','asks',k.sure?null:el('p','mut small',L('Parece que es esto, pero su conversación no dice con seguridad qué espera.','It seems to be this, but its conversation does not say for sure what is waiting.')),...k.items.map(i=>el('div','plea'+(i.risks.length?' risky':''),
+  k.why?el('p','mut small',L('Lo pide uno de sus subagentes.','One of its subagents asks for it.')):null,el('b','',i.questions.length?L('Te pregunta','It asks you'):i.tool==='ExitPlanMode'?L('Pide que apruebes su plan','Asks you to approve its plan'):L('Pide permiso: ','Asks permission: ')+i.tool),
+  i.risks.length?el('div','risks',...i.risks.map(([r,at])=>el('span','risk','⚠ '+(RISKS[r]??r)+(at?': '+tilde(at):'')))):null,
+  i.text?el('pre','',i.text):null,i.cut?el('p','bad small',L(`Faltan ${i.cut} caracteres: míralo entero en su sesión.`,`${i.cut} characters are missing: see it whole in its session.`)):null,
+  ...i.questions.map(q=>el('div','question',el('p','',q.text),q.many?el('p','mut small',L('Puedes elegir varias','You can pick several')):null,el('ul','',...q.options.map(o=>el('li','',el('b','',o.label),o.about?el('span','mut',' · '+o.about):null)))))))) }
+// The same box, drawn again only when what it asks for changes: a long command keeps its scroll.
+function askIn(n,a){const s=a&&group(a)==='needs'?JSON.stringify(a.ask??0):'';if(n.dataset.ask===s)return n;n.dataset.ask=s;const b=s&&askBox(a);n.hidden=!b;n.replaceChildren(...b?[b]:[]);return n}
 const state=u=>el('span','state',say(u,a=>{const g=group(a);return g==='needs'?L('Te necesita · ','Needs you · '):g==='running'?'● ':a.mark&&a.mark.done===a.mark.total?'✓ ':L('Libre · ','Free · ')}),clock(u,a=>a.since))
 const doing=a=>(a.act&&a.act.at>=(a.task?.at??0)?a.act.text:L('Pensando','Thinking'))+(a.subagents?L(` · ${a.subagents} subagentes`,` · ${a.subagents} subagents`):'')
 function progress(u,c){const fill=el('i');fill.style.background=c;const part=a=>a.mark?a.mark.done/a.mark.total:0
@@ -65,7 +76,7 @@ function progress(u,c){const fill=el('i');fill.style.background=c;const part=a=>
 function card(first){const c=hue(first),u=[],b=el('button','',robot(first,first.id),el('div','',
   el('div','top',el('span','name cut',say(u,a=>a.name+(a.isSelf?L(' · tu sesión',' · your session'):''))),state(u)),
   el('span','task cut',say(u,a=>a.task?.title??L('Sin encargo reciente','No recent task'))),
-  showIf(u,el('span','mut small cut',say(u,doing)),a=>group(a)==='running'),...progress(u,c),el('div','row',context(u))))
+  showIf(u,el('span','mut small cut',say(u,doing)),a=>group(a)==='running'),showIf(u,el('span','warn small cut',say(u,brief)),a=>group(a)==='needs'),...progress(u,c),el('div','row',context(u))))
  look(u,b,a=>'agent '+group(a));b.type='button';b.dataset.id=first.id;b.style.setProperty('--c',c);b.onclick=()=>office.on?pick(first.id):choose(first.id)
  return{node:b,update:a=>u.forEach(f=>f(a))}}
 const cards=new Map()

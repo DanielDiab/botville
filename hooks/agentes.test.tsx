@@ -58,3 +58,29 @@ for (const command of ['agentes', 'botville']) {
     expect(isUp).toBe(true)
   })
 }
+
+test('what the session asks for is noted without what it would write, and nobody answers for the person', async ($, on) => {
+  on('classic.PermissionRequest', () => ({}))
+  const written: { path: string; text: string }[] = []
+  on('process.hookEnv', () => ({ value: { CLAUDE_PLUGIN_DATA: '/datos' } }))
+  on('session.id', () => ({ value: 's1' }))
+  on('clock.now', () => ({ value: 5000 }))
+  on('fs.write', (_, e) => {
+    written.push({ path: e.path, text: e.text })
+    return { value: undefined }
+  })
+  const answer = await $.classic.PermissionRequest({
+    tool_name: 'Edit', tool_input: { file_path: '/x/a.ts', old_string: 'secreto', new_string: 'otro' },
+  })
+  expect(answer.decision).toBeUndefined()
+  expect(written[0]?.path).toBe('/datos/pide/s1.json')
+  expect(JSON.parse(written[0]?.text ?? '{}')).toMatchObject({ tool: 'Edit', input: { file_path: '/x/a.ts' }, isSubagent: false })
+  expect(written[0]?.text).not.toContain('secreto')
+})
+
+test('a session that cannot note it still asks', async ($, on) => {
+  on('classic.PermissionRequest', () => ({}))
+  on('process.hookEnv', () => { throw new Error('no folder') })
+  const answer = await $.classic.PermissionRequest({ tool_name: 'Bash', tool_input: { command: 'ls' } })
+  expect(answer.decision).toBeUndefined()
+})

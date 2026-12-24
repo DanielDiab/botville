@@ -1,3 +1,21 @@
+export type Ask = {
+  items: {
+    tool: string
+    /** The whole command, or the file's path. `cut` counts the characters left out of a very long one. */
+    text: string
+    cut: number
+    /** `borra` deletes, `fuerza` forces a push, `fuera` writes outside the project, to the path beside it. */
+    risks: ['borra' | 'fuerza' | 'fuera', string][]
+    questions: { text: string; many: boolean; options: { label: string; about: string }[] }[]
+  }[]
+  /** Whether it is surely what waits: with several calls at once, the transcript does not say which. */
+  sure: boolean
+  /** `subagente`: one of its subagents is the one that asks. */
+  why: '' | 'subagente'
+  /** All of it in one line. */
+  brief: { es: string; en: string }
+}
+
 export type Agent = {
   id: string
   name: string
@@ -10,6 +28,8 @@ export type Agent = {
   /** What the agent last declared with `: avance 2/5 paso`; null until it does. */
   mark: { done: number; total: number; step: string } | null
   act: { text: string; at: number; tool?: string } | null
+  /** What it asks for while it is `waiting`; no `items` when that cannot be told. Plain text, never markup. */
+  ask?: Ask | null
   said: string | null
   ctx: number
   /** The tokens it may hold before it is compacted; 0 when that is not known. */

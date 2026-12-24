@@ -8,7 +8,7 @@ document.addEventListener('visibilitychange',run);addEventListener('resize',()=>
 // One connection that brings each change: asking every 2 s left thousands of answers in memory.
 // Behind another tab the list alone comes, and less often, to keep the title's «(1)» true.
 let source=null,lost=0
-function listen(){source?.close();source=new EventSource('/events'+(document.hidden?'?slow=1':''));const live=$('live')
+function listen(){source?.close();source=new EventSource('/events?'+new URLSearchParams({...document.hidden?{slow:1}:{},...notifies()?{avisa:1}:{}}));const live=$('live')
  source.onerror=()=>{
   // The reader renews the connection every few minutes: only one that does not come back is told.
   lost||=setTimeout(()=>{live.textContent=L('Sin conexión: la sesión «Agentes» está cerrada','Offline: the session that keeps this page is closed');live.className='off'},2500)
