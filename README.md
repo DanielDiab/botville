@@ -33,11 +33,15 @@ claude plugin uninstall agentes@mod-agentes
 claude plugin marketplace remove mod-agentes
 ```
 
+Then delete the folder `~/Library/Application Support/Botville`, which holds the tiny app that notifies.
+
 ## What you can do
 
 - **Repo:** each agent's branch, its uncommitted changes, whether it is up to date with its remote, and its pull request with its CI. It also draws the branch tree. The pull request and the CI need [`gh`](https://cli.github.com), signed in.
 - **Stats:** the same as `/stats`: tokens, favourite model, sessions, streaks, peak hour and an activity map.
 - **A floor for each repository:** see every agent, or only the ones working in one repository.
+- **See what each agent asks for.** While one waits you see its question with the options, or the tool with the exact command or file, in the Radar, its card, the bar and the notification. Whatever may delete, a `push --force` and anything written outside the project stands out. That comes from reading the text, so no mark does not mean it is safe. You answer in its session. When it cannot be told, it says so, mostly for sessions opened before Botville was installed or updated.
+- **macOS notifications** when an agent needs you or finishes, with the page closed too, while the session that keeps it is open. Click one to go to that session; if it cannot be brought to the front, the page opens. The first time, macOS asks whether “Botville” may notify you. If you missed the question, turn it on in System Settings → Notifications → Botville. Until then, or if your Mac lacks Apple's developer tools (`xcode-select --install`), they come from Script Editor and clicking them does not take you to the session. Turn them off in the mod's “macOS notifications” option or in System Settings → Notifications. While the page has its own alerts on, these keep quiet.
 - **See everyone at a glance.** Agents that work sit at a desk, free ones wander around, and the ones that need you raise a `!`.
 - **Message without switching windows.** Pick an agent, write, press Enter. If it is busy, the message waits in its queue. `＋` creates an agent with the task you write; the two-robot icon writes to everyone who is free.
 - **Stop, compact, close or reopen** an agent. Closing keeps its conversation.
@@ -68,7 +72,7 @@ A `claude` that runs in VS Code's own terminal can be seen and closed, and its w
 
 ## Privacy
 
-Botville runs on your computer. It reads Claude Code's own files (`~/.claude`) and does not write to them. **The Repo tab asks GitHub**, through `gh` and with your account, for the pull request and the CI of your agents' branches. Everything else stays on your computer. The page only opens from your own machine and other websites cannot use it. **Another program on your computer could**: whatever reaches an agent from the page counts as written by you. Messages to your agents use tokens like any other.
+Botville runs on your computer. It reads Claude Code's own files (`~/.claude`) and does not change them. While an agent waits, the mod notes what it asks for in its own folder (`~/.claude/plugins/data`) and deletes it when the turn ends; it never answers for you. Notifications show that text, on the lock screen too if your Mac shows previews there. **The Repo tab asks GitHub**, through `gh` and with your account, for the pull request and the CI of your agents' branches. Everything else stays on your computer. The page only opens from your own machine and other websites cannot use it. **Another program on your computer could**: whatever reaches an agent from the page counts as written by you. Messages to your agents use tokens like any other.
 
 ## Contributing
 
