@@ -1,11 +1,14 @@
 // The repository being worked on, as Claude Code tells it: for each checkout where agents are, its branch against its
 // upstream, the changes not committed, and its pull request with its CI. The floor chosen picks the repository; on the
 // ground floor, every one. Its branch tree opens apart, as Git Graph draws it.
-const gitInfo={of:{},timer:0},tree={on:false,repo:'',data:null}
+const gitInfo={of:{},asking:new Set(),timer:0},tree={on:false,repo:'',data:null}
 const shownRepos=()=>floor?[floor]:[...new Set((data?.all??data?.agents??[]).map(a=>a.repo).filter(Boolean))].sort((a,b)=>repoName(a).localeCompare(repoName(b)))
-async function askGit(){clearTimeout(gitInfo.timer);await Promise.all(shownRepos().map(async r=>{try{const a=await fetch('/git?repo='+encodeURIComponent(r));gitInfo.of[r]=a.ok?await a.json():null}catch{}}))
+async function askGit(){clearTimeout(gitInfo.timer);if(document.hidden)return;const rs=shownRepos().filter(r=>!gitInfo.asking.has(r));if(!rs.length)return
+ await Promise.all(rs.map(async r=>{gitInfo.asking.add(r);try{const a=await fetch('/git?repo='+encodeURIComponent(r));gitInfo.of[r]=a.ok?await a.json():null}catch{}gitInfo.asking.delete(r)}))
  if(panel.on&&panel.tab==='repo'){panel.sig='';drawPanel();gitInfo.timer=setTimeout(askGit,30000)}}
 const plural=(n,one,many)=>`${n} ${n===1?one:many}`
+// Behind another tab nobody reads it: git and gh rest, and are asked again on coming back.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&panel.on&&panel.tab==='repo')askGit()})
 // The pull request in one line, and its CI in another: what Claude Code shows under its prompt.
 function prOf(pr){if(!pr)return el('div','mut small',L('Sin pull request','No pull request'))
  const[st,cls]=pr.state==='MERGED'?[L('Fusionado','Merged'),'merged']:pr.state==='CLOSED'?[L('Cerrado','Closed'),'closed']:pr.isDraft?[L('Borrador','Draft'),'draft']:[L('Abierto','Open'),'open']
@@ -43,9 +46,9 @@ function rowArt(r,width,head){const d=devicePixelRatio,H=28,c=el('canvas'),g=c.g
 function refsOf(refs){const local=[],remote=[],tags=[];let head='';for(const x of refs){if(x.startsWith('HEAD -> ')){head=x.slice(8);local.push(head)}else if(x==='HEAD'||x.endsWith('/HEAD'))continue;else if(x.startsWith('tag: '))tags.push(x.slice(5));else if(/^(origin|upstream)\//.test(x))remote.push(x);else local.push(x)}
  const out=local.map(b=>{const twin=remote.find(r=>r.replace(/^[^/]+\//,'')===b);if(twin)remote.splice(remote.indexOf(twin),1);return el('span','ref local'+(b===head?' head':''),el('b','',b),twin?el('i','',twin.split('/')[0]):null)})
  return[...out,...remote.map(r=>el('span','ref remote',r)),...tags.map(t=>el('span','ref label',t))]}
-async function openTree(r){if(panel.on)closePanel();tree.on=true;tree.repo=r;tree.data=null;drawTree();$('arbol').hidden=false;try{const a=await fetch('/graph?repo='+encodeURIComponent(r));tree.data=a.ok?await a.json():{commits:[]}}catch{tree.data={commits:[]}}if(tree.on&&tree.repo===r)drawTree()}
+async function openTree(r){if(panel.on)closePanel();tree.on=true;tree.repo=r;tree.data=null;drawBranches();$('arbol').hidden=false;try{const a=await fetch('/graph?repo='+encodeURIComponent(r));tree.data=a.ok?await a.json():{commits:[]}}catch{tree.data={commits:[]}}if(tree.on&&tree.repo===r)drawBranches()}
 function closeTree(){if(!tree.on)return;tree.on=false;$('arbol').hidden=true;$('arbol').replaceChildren();document.activeElement?.blur()}
-function drawTree(){const x=button('×','x',closeTree),page=el('div','page');x.setAttribute('aria-label',L('Cerrar','Close'))
+function drawBranches(){const x=button('×','x',closeTree),page=el('div','page');x.setAttribute('aria-label',L('Cerrar','Close'))
  if(!tree.data)page.append(el('p','mut',L('Leyendo las ramas…','Reading the branches…')))
  else{const rows=lanesOf(tree.data.commits),width=9+14*Math.max(1,...rows.map(r=>Math.max(r.before.length,r.after.length,r.i+1)))
   page.append(...rows.map(r=>el('div','commit',rowArt(r,width,r.c.h===tree.data.head),el('div','what',...refsOf(r.c.refs),el('span','subj',r.c.s)),el('span','when',new Date(r.c.t*1000).toLocaleString(EN?'en':'es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})),el('span','who',r.c.a),el('code','',r.c.h.slice(0,7)))))
