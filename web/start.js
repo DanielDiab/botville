@@ -15,6 +15,7 @@ function listen(){source?.close();source=new EventSource('/events?'+new URLSearc
   // Closed for good (a refusal), the browser does not try again by itself.
   if(source.readyState===2)setTimeout(listen,3000)}
  source.onmessage=e=>{clearTimeout(lost);lost=0;const first=!data;data=JSON.parse(e.data);for(const a of data.agents){if(a.act)a.act.text=toolText(a.act.text,a.act.tool);if(EN&&a.task?.by==='Tú')a.task.by='you';a.real=a.name;a.name=looks[a.id]?.alias||(a.isSelf?L('Central','Headquarters'):a.name)}live.textContent=L('En vivo','Live');live.className='';newcomers();chronicle();watch();onFloor();drawDoor();drawList();drawHead();drawPanel();drawHud();drawDock();if(office.pick)drawCard();if(office.on&&!office.timer)run()
+  if(first)setTimeout(comeBack,1500)
   if(first&&localStorage.getItem('inicio')!=='lista'){show(true);pour(null,true)}
   else if(first&&innerWidth>860){let id=null;try{id=sessionStorage.getItem('agente')}catch{}
    const a=data.agents.find(a=>a.id===id)??data.agents.find(a=>!a.isSelf&&group(a)==='running')??data.agents[0];if(a)choose(a.id)}

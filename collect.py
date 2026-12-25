@@ -104,6 +104,7 @@ class Session:
         # All it has done in what was read of its transcript, not in this task alone.
         self.did, self.turns, self.compacts, self.touched = dict.fromkeys(SKILLS, 0), 0, 0, set()
         self.pending = {}  # tool call id -> its name, its input and when: those without a result yet
+        self.fails = []  # the last tools that ended in an error: when, which and the first line of what it said
 
     def start(self, title, at, by):
         self.task, self.mark, self.tokens, self.files = {'title': title, 'at': at, 'by': by}, None, {}, []
@@ -170,7 +171,14 @@ class Session:
                 self.queued(a, at, lead)
         elif kind == 'user':
             content = (e.get('message') or {}).get('content')
-            results = [b.get('tool_use_id') for b in content if isinstance(b, dict) and b.get('type') == 'tool_result'] if isinstance(content, list) else []
+            blocks = [b for b in content if isinstance(b, dict) and b.get('type') == 'tool_result'] if isinstance(content, list) else []
+            results = [b.get('tool_use_id') for b in blocks]
+            for b in blocks:
+                if b.get('is_error'):
+                    said = line(chat.plain(b.get('content')), 140)
+                    # A question the person turned down is not a failure.
+                    if not said.startswith(("The user doesn't want", 'The user rejected', '[Request interrupted')):
+                        self.fails = [*self.fails[-7:], [at, (self.pending.get(b.get('tool_use_id')) or ('',))[0], said]]
             for call in results:
                 self.pending.pop(call, None)
             # The person wrote: nothing from before waits any more.
@@ -257,7 +265,7 @@ class Session:
             'tokens': sum(self.tokens.values()), 'files': [os.path.basename(f) for f in self.files][-6:],
             'role': 'lead' if LEAD and info.get('name') == LEAD else next((role for word, role in ROLES if word in str(info.get('name', '')).lower()), 'none'),
             'place': locate(info)['kind'], 'queue': list(outbox.get(sid, [])),
-            'stats': {'did': self.did, 'turns': self.turns, 'compacts': self.compacts, 'files': len(self.touched)},
+            'stats': {'did': self.did, 'turns': self.turns, 'compacts': self.compacts, 'files': len(self.touched)}, 'fails': self.fails[-5:],
             'canOpen': bool(BRIDGE.fullmatch(str(info.get('bridgeSessionId')))), 'fileCount': len(self.files), 'size': self.offset, 'subagents': subagents(self.path),
         }
 
