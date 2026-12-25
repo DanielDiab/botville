@@ -315,3 +315,4 @@ dialog{overflow:visible;padding:0}.hero{margin:0}.hero,#card .tabs,#panel .tabs{
 #panel .chainbar{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:12.5px}#panel .chainbar>span{flex:1;color:var(--mut)}#panel .chainbar b{min-width:3em;text-align:center}
 #panel .pair2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:6px}#panel .pair2 select{min-width:0;font:inherit;font-size:12.5px;color:var(--fg);background:#120f0c;border:2px solid #5a4c3c;padding:4px 6px}#panel .pair2 select[hidden]{display:none}
 #panel .chained{margin:2px 0 6px}
+#panel .copy.bad{box-shadow:inset 3px 0 0 var(--bad)}
