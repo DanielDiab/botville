@@ -27,7 +27,11 @@ function checkoutOf(c,r){const changes=c.staged+c.unstaged+c.untracked
 function repoPage(page){const rs=shownRepos();if(!rs.length)return page.append(nothing('rama',L('Ningún agente trabaja hoy en un repositorio.','No agent is working in a repository right now.')))
  if(!rs.every(r=>r in gitInfo.of))askGit()
  for(const r of rs){const info=gitInfo.of[r],b=button(L('Ver árbol de ramas','See the branch tree'),'',()=>openTree(r))
-  page.append(el('div','repo',el('div','line',el('h3','',repoName(r)),b),...info?info.checkouts.map(c=>checkoutOf(c,r)):[el('p','mut small',r in gitInfo.of?L('No se pudo leer este repositorio.','This repository could not be read.'):L('Leyendo…','Reading…'))]))}}
+  page.append(el('div','repo',el('div','line',el('h3','',repoName(r)),b),...info?info.checkouts.map(c=>checkoutOf(c,r)):[el('p','mut small',r in gitInfo.of?L('No se pudo leer este repositorio.','This repository could not be read.'):L('Leyendo…','Reading…'))],info?.copies?.length?copiesOf(info.copies,r):null))}}
+// The agents' own copies: each can be removed once nobody works in it and its work is committed. Its branch stays.
+function copiesOf(list,r){return el('div','copies',el('h4','',L(`Copias de los agentes · ${list.length}`,`Agents' copies · ${list.length}`)),...list.map(c=>{const why=c.missing?L('Su carpeta ya no existe: git la limpia solo.','Its folder no longer exists: git cleans it up by itself.'):c.agents.length?L(`Trabaja ahí ${c.agents.join(', ')}.`,`${c.agents.join(', ')} works there.`):c.changes?L(`${plural(c.changes,'cambio','cambios')} sin guardar: no se puede borrar.`,`${plural(c.changes,'change','changes')} not committed: it cannot be removed.`):c.locked?L('git la tiene bloqueada.','git has it locked.'):''
+  const drop=button(L('Borrar copia','Remove copy'),'',()=>dropCopy(r,c.path,askGit));drop.disabled=Boolean(why);if(why)drop.title=why
+  return el('div','copy',el('div','line',px('rama'),el('b','',c.branch||c.head),drop),el('div','mut small',tilde(c.path)),why?el('div','mut small',why):el('div','ok small',L('Todo guardado: se puede borrar.','All committed: it can be removed.')))}))}
 // The tree: lanes as Git Graph lays them out, newest first. A lane keeps the commit it waits for; a commit takes the
 // lane that waited for it (or a free one), hands it to its first parent and opens one for each other parent. A lane
 // goes straight down as long as it waits for the same commit, even when another lane waits for it too.

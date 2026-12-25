@@ -38,6 +38,7 @@ Then delete the folder `~/Library/Application Support/Botville`, which holds the
 ## What you can do
 
 - **Review changes:** in an agent's conversation, its card or a mission to review. It shows its diff file by file (the commits of its branch and what it has not committed yet, against the branch it came from). Press a line number to comment on it; the comments reach it together as a message from you. It only reads: it does not touch its git index.
+- **Its own copy:** when creating an agent, «Give it its own copy of the repository» opens it in a git worktree with a new branch, in `<repository>-agentes/<branch>`, beside the repository. That way two agents do not step on each other. When you close it from the page, or in the Repo tab, you can remove its copy. It is only removed if nobody works in it and it has no uncommitted changes, and it always asks you first; the branch stays with its commits. Files git ignores (like dependencies) go with it, and you are told how many.
 - **Repo:** each agent's branch, its uncommitted changes, whether it is up to date with its remote, and its pull request with its CI. It also draws the branch tree. The pull request and the CI need [`gh`](https://cli.github.com), signed in.
 - **Stats:** the same as `/stats`: tokens, favourite model, sessions, streaks, peak hour and an activity map.
 - **A floor for each repository:** see every agent, or only the ones working in one repository.
@@ -73,7 +74,7 @@ A `claude` that runs in VS Code's own terminal can be seen and closed, and its w
 
 ## Privacy
 
-Botville runs on your computer. It reads Claude Code's own files (`~/.claude`) and does not change them. While an agent waits, the mod notes what it asks for in its own folder (`~/.claude/plugins/data`) and deletes it when the turn ends; it never answers for you. Notifications show that text, on the lock screen too if your Mac shows previews there. **The Repo tab asks GitHub**, through `gh` and with your account, for the pull request and the CI of your agents' branches. Everything else stays on your computer. The page only opens from your own machine and other websites cannot use it. **Another program on your computer could**: whatever reaches an agent from the page counts as written by you. Messages to your agents use tokens like any other.
+Botville runs on your computer. It reads Claude Code's own files (`~/.claude`) and does not change them. In your repositories it only writes when you ask: it creates an agent's copy when you hire it with that option and removes it when you confirm. While an agent waits, the mod notes what it asks for in its own folder (`~/.claude/plugins/data`) and deletes it when the turn ends; it never answers for you. Notifications show that text, on the lock screen too if your Mac shows previews there. **The Repo tab asks GitHub**, through `gh` and with your account, for the pull request and the CI of your agents' branches. Everything else stays on your computer. The page only opens from your own machine and other websites cannot use it. **Another program on your computer could**: whatever reaches an agent from the page counts as written by you. Messages to your agents use tokens like any other.
 
 ## Contributing
 
