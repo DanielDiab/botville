@@ -53,6 +53,7 @@ Y borra la carpeta `~/Library/Application Support/Botville`, donde está la mini
 ## En la oficina
 
 - **Qué te pide cada agente:** cuando uno espera, ves la pregunta con sus opciones, o la herramienta con el comando o el archivo exactos, en el Radar, su ficha, la barra y el aviso. Se resalta lo que puede borrar, un `push --force` y lo que escribe fuera del proyecto. Es una ayuda que sale de leer el texto: que no haya marca no significa que sea seguro. Se responde en su sesión. Si no se puede saber qué pide, lo dice; pasa sobre todo con sesiones abiertas antes de instalar o actualizar Botville.
+- **Revisar cambios:** en la conversación de un agente, en su ficha o en una misión por revisar. Muestra su diff archivo por archivo (los commits de su rama y lo que aún no ha guardado, contra la rama de la que salió). Pulsa el número de una línea para comentarla; los comentarios le llegan juntos como un mensaje tuyo. Solo lee: no toca su índice de git.
 - **Repo:** la rama de cada agente, sus cambios sin commit, si está al día con su remoto y su pull request con el CI. También dibuja el árbol de ramas. El pull request y el CI necesitan [`gh`](https://cli.github.com) con tu sesión iniciada.
 - **Stats:** lo mismo que `/stats`: tokens, modelo favorito, sesiones, rachas, hora pico y un mapa de actividad.
 - **Un piso por repositorio:** mira a todos los agentes o solo a los que trabajan en un repositorio.

@@ -37,6 +37,7 @@ Then delete the folder `~/Library/Application Support/Botville`, which holds the
 
 ## What you can do
 
+- **Review changes:** in an agent's conversation, its card or a mission to review. It shows its diff file by file (the commits of its branch and what it has not committed yet, against the branch it came from). Press a line number to comment on it; the comments reach it together as a message from you. It only reads: it does not touch its git index.
 - **Repo:** each agent's branch, its uncommitted changes, whether it is up to date with its remote, and its pull request with its CI. It also draws the branch tree. The pull request and the CI need [`gh`](https://cli.github.com), signed in.
 - **Stats:** the same as `/stats`: tokens, favourite model, sessions, streaks, peak hour and an activity map.
 - **A floor for each repository:** see every agent, or only the ones working in one repository.
