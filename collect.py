@@ -9,7 +9,7 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlsplit
 
-import avisos, chat, choques, copias, pide, revisar
+import avisos, chat, choques, ci, copias, pide, revisar
 
 HOME = os.path.expanduser(os.environ.get('CLAUDE_CONFIG_DIR') or '~/.claude')
 SELF = sys.argv[1] if len(sys.argv) > 1 else ''
@@ -449,7 +449,9 @@ def pull_request(where, branch):
                              cwd=where, capture_output=True, text=True, timeout=15)
         if out.returncode == 0:
             pr = json.loads(out.stdout)
-            checks = [(c.get('name') or c.get('context') or '?', verdict(c)) for c in pr.pop('statusCheckRollup') or []]
+            raw = pr.pop('statusCheckRollup') or []
+            checks = [(c.get('name') or c.get('context') or '?', verdict(c)) for c in raw]
+            pr['failed'] = ci.failed(raw, verdict)[:8]
             pr['checks'] = {v: sum(1 for _, w in checks if w == v) for v in ('pass', 'fail', 'pending')}
             pr['checkNames'] = [list(c) for c in checks[:12]]
     except (OSError, ValueError, subprocess.SubprocessError):
@@ -507,6 +509,43 @@ def repo_view(repo):
         return None
     live = [(i.get('name') or '', i.get('cwd', '')) for i in alive()]
     return {'repo': repo, 'checkouts': [worktree(top, names) for top, names in sorted(tops.items())], 'copies': copias.copies(repo, live)}
+
+
+def checkout_on(repo, branch):
+    """The checkout of a repository where agents are now that is on that branch, and its agents' names."""
+    tops = agents_in(repo)
+    for top, names in (tops or {}).items():
+        if branch and git(top, 'branch', '--show-current').strip() == branch:
+            return top, names
+    return None, []
+
+
+def ci_view(repo, branch):
+    """Why the CI of a branch's pull request fails: each failed job with the end of its log."""
+    top, _ = checkout_on(repo, branch)
+    if top is None:
+        return None
+    pr = pull_request(top, branch)
+    if not pr:
+        return {'pr': None, 'failed': []}
+    return {'pr': pr['number'], 'url': pr['url'], 'failed': [{**f, 'log': ci.log(top, f['job']) if f['job'] else None} for f in pr.get('failed', [])[:5]]}
+
+
+def ci_send(ask):
+    """A failed job's error, sent to an agent that works on that branch."""
+    repo, branch, job = str(ask.get('repo') or ''), str(ask.get('branch') or ''), str(ask.get('job') or '')
+    top, _ = checkout_on(repo, branch)
+    info = next((i for i in alive() if i['sessionId'] == ask.get('id')), None)
+    if top is None or info is None or repo_of(info.get('cwd', '')) != repo or git(info['cwd'], 'branch', '--show-current').strip() != branch:
+        return None
+    pr = pull_request(top, branch) or {}
+    failure = next((f for f in pr.get('failed', []) if f['job'] == job), None)
+    found = failure and ci.log(top, job)
+    if not found:
+        return None
+    text = ci.message(pr['number'], {**failure, **found}, ENGLISH if ask.get('en') is None else bool(ask.get('en')))
+    done = say({'id': info['sessionId'], 'text': text})
+    return {'how': done['how'] if done else None, 'text': text}
 
 
 def graph(repo):
@@ -951,9 +990,10 @@ class Page(BaseHTTPRequestHandler):
         if url.path == '/events':
             query = parse_qs(url.query)
             return self.events(15 if 'slow' in query else 0, 'avisa' in query)
-        if url.path in ('/git', '/graph'):
-            repo = (parse_qs(url.query).get('repo') or [''])[0]
-            body = (repo_view if url.path == '/git' else graph)(repo)
+        if url.path in ('/git', '/graph', '/ci'):
+            query = parse_qs(url.query)
+            repo = (query.get('repo') or [''])[0]
+            body = ci_view(repo, (query.get('branch') or [''])[0]) if url.path == '/ci' else (repo_view if url.path == '/git' else graph)(repo)
             if body is None:
                 return self.send_error(404)
             return self.answer(json.dumps(body, ensure_ascii=False).encode(), 'application/json', "default-src 'none'")
@@ -1008,13 +1048,13 @@ class Page(BaseHTTPRequestHandler):
             return self.answer(b'{}' if done(sid) else b'', 'application/json', "default-src 'none'")
         if url.path == '/choose':
             return self.answer(json.dumps(choose_folder(url.query == 'en'), ensure_ascii=False).encode(), 'application/json', "default-src 'none'")
-        if url.path in ('/new', '/say', '/review', '/uncopy'):
+        if url.path in ('/new', '/say', '/review', '/uncopy', '/ci'):
             try:
                 size = int(self.headers.get('Content-Length') or 0)
                 ask = json.loads(self.rfile.read(size)) if 0 < size < 200_000 else None
             except ValueError:
                 ask = None
-            done = isinstance(ask, dict) and {'/new': hire, '/say': say, '/review': comment, '/uncopy': uncopy}[url.path](ask)
+            done = isinstance(ask, dict) and {'/new': hire, '/say': say, '/review': comment, '/uncopy': uncopy, '/ci': ci_send}[url.path](ask)
             return self.answer(json.dumps(done).encode() if done else b'', 'application/json', "default-src 'none'")
         if url.path == '/focus':
             return self.answer(b'{}' if bring(sid) else b'', 'application/json', "default-src 'none'")
