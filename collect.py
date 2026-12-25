@@ -9,7 +9,7 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlsplit
 
-import avisos, chat, copias, pide, revisar
+import avisos, chat, choques, copias, pide, revisar
 
 HOME = os.path.expanduser(os.environ.get('CLAUDE_CONFIG_DIR') or '~/.claude')
 SELF = sys.argv[1] if len(sys.argv) > 1 else ''
@@ -883,6 +883,30 @@ def limit(agent):
     return (round((seen + 32_000) / 50_000) * 50_000, True) if seen else (0, False)
 
 
+CLASH = 20  # seconds between two looks for clashes between branches: each one asks git several times per checkout
+clashing = {'at': 0, 'found': []}
+
+
+def clashes(infos):
+    """Agents of one repository on different branches that touch the same files, looked at every CLASH seconds."""
+    if time.time() - clashing['at'] < CLASH:
+        return clashing['found']
+    groups = {}
+    for i in infos:
+        cwd = i.get('cwd', '')
+        if not cwd or repo(cwd) is None:
+            continue
+        top = copy_of(cwd) or repo_of(cwd)
+        groups.setdefault(repo_of(cwd), {}).setdefault(top, []).append(i.get('name') or os.path.basename(cwd))
+    found = []
+    for root, tops in sorted(groups.items()):
+        if len(tops) > 1:
+            checkouts = [(top, git(top, 'branch', '--show-current').strip(), names) for top, names in sorted(tops.items())]
+            found += choques.clashes(git, lambda w, *a: copias.run(w, *a)[:2], root, checkouts)
+    clashing.update(at=time.time(), found=found)
+    return found
+
+
 def snapshot(known):
     infos = alive()
     bridges.update({i['sessionId']: str(i.get('bridgeSessionId')) for i in infos})
@@ -900,7 +924,7 @@ def snapshot(known):
     agents = [known[i['sessionId']].view(i) for i in infos]
     for a in agents:
         a['window'], a['isEstimate'] = limit(a)
-    return {'agents': agents, 'repos': repos, 'apps': apps(), 'home': os.path.expanduser('~')}
+    return {'agents': agents, 'repos': repos, 'apps': apps(), 'home': os.path.expanduser('~'), 'clashes': clashes(infos)}
 
 
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'web')
