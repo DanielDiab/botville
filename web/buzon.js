@@ -1,6 +1,10 @@
 // The mailbox on the office's table: what is new in the page, and a guide to all of it. Each entry can be tried
 // from here. What was last read is kept in this browser; until then the table shows a «!».
 const NEWS=[
+ {id:'resumen',at:'2026-12-24',icon:'correo',title:L('Mientras no estabas','While you were away'),
+  items:[L('Si vuelves a la página después de un rato (15 minutos o más), te recibe un resumen: quién terminó y qué archivos cambió, qué falló, quién te espera y qué falta revisar.','If you come back to the page after a while (15 minutes or more), a summary greets you: who finished and which files it changed, what failed, who waits for you and what is left to review.'),
+   L('«Qué falló» junta las herramientas que terminaron con error, el CI en rojo y los choques entre ramas. También lo abres desde la bitácora.','«What failed» gathers tools that ended in an error, red CI and clashes between branches. You can also open it from the log.')],
+  act:[L('Ver la bitácora','See the log'),()=>openPanel('bitacora')]},
  {id:'ci',at:'2026-12-24',icon:'bicho',title:L('El error del CI, para su agente','The CI error, for its agent'),
   items:[L('Si fallan las pruebas del PR de un agente, la pestaña Repo te deja ver el error: el final del log de cada job que falló en GitHub Actions.','If the tests of an agent\'s PR fail, the Repo tab lets you see the error: the end of the log of each job that failed in GitHub Actions.'),
    L('«Mandárselo» le envía el error al agente que trabaja en esa rama, como un mensaje tuyo. El Radar también avisa del CI en rojo.','«Send it» sends the error to the agent working on that branch, as a message from you. The Radar also tells you about a red CI.')],

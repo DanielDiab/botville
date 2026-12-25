@@ -320,3 +320,7 @@ dialog{overflow:visible;padding:0}.hero{margin:0}.hero,#card .tabs,#panel .tabs{
 #panel .ci-fail .line{display:flex;align-items:center;gap:6px}#panel .ci-fail .dot{width:8px;height:8px;background:var(--bad);flex:none}
 #panel .ci-fail pre{max-height:220px;overflow:auto;margin:6px 0;padding:6px;font:11.5px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:#0d0a08}
 #panel .ci-fail .errs{margin-top:4px;font-family:ui-monospace,Menlo,monospace}
+dialog.wide{width:min(720px,calc(100vw - 24px))}
+.summary{display:flex;flex-direction:column;max-height:min(62vh,640px);overflow:auto}.summary>*{flex:none}.summary:focus{outline:none}.summary .part{display:grid;gap:8px}.summary h3{margin:4px 0 0;font-size:13px;color:var(--gold)}
+.summary .sum{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:start;padding:8px 10px;background:#26201a}.summary .sum svg,.summary .sum .px{width:36px;height:auto}
+.summary .sum .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.summary .sum .btn{padding:4px 10px;font-size:12.5px}
