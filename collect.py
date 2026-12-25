@@ -9,7 +9,7 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlsplit
 
-import avisos, chat, choques, ci, copias, pide, revisar
+import avisos, buscar, chat, choques, ci, copias, pide, revisar
 
 HOME = os.path.expanduser(os.environ.get('CLAUDE_CONFIG_DIR') or '~/.claude')
 SELF = sys.argv[1] if len(sys.argv) > 1 else ''
@@ -891,6 +891,43 @@ def reopen(sid):
     return app in apps() and launch(app, place['cwd'], f'claude --resume {sid}\n', f'?session={sid}')
 
 
+def find_text(query):
+    """A search in every transcript, closed ones too, from where its cursor says: see buscar.py."""
+    one = lambda k: (query.get(k) or [''])[0]
+    try:
+        cursor = json.loads(one('cursor')) if one('cursor') else None
+        since, until = (int(one(k) or 0) for k in ('from', 'to'))
+    except ValueError:
+        return None
+    found = buscar.search(TRANSCRIPTS, one('q')[:200], one('project'), since, until, cursor if isinstance(cursor, dict) else None)
+    live = {i['sessionId']: i.get('name') or '' for i in alive()}
+    for h in found['hits']:
+        h['alive'], h['name'] = h['sid'] in live, live.get(h['sid'], '')
+    return found
+
+
+def resume(sid):
+    """Opens a closed conversation again, in its own folder; a live one is brought to the front."""
+    if not UUID.fullmatch(sid):
+        return False
+    if find(sid):
+        return bring(sid)
+    path = next(iter(glob.glob(os.path.join(TRANSCRIPTS, '*', sid + '.jsonl'))), None)
+    cwd = ''
+    try:
+        with open(path or '', 'rb') as fh:
+            for _ in range(400):
+                raw = fh.readline()
+                m = re.search(rb'"cwd":\s*"((?:[^"\\]|\\.)*)"', raw)
+                if m or not raw:
+                    cwd = json.loads(b'"' + m[1] + b'"') if m else ''
+                    break
+    except (OSError, ValueError):
+        return False
+    app = next((a for a in ('ghostty', 'vscode') if a in apps()), '')
+    return bool(app) and os.path.isdir(cwd) and launch(app, cwd, f'claude --resume {sid}\n', f'?session={sid}')
+
+
 def alive():
     found = []
     for f in glob.glob(os.path.join(HOME, 'sessions', '*.json')):
@@ -1012,6 +1049,13 @@ class Page(BaseHTTPRequestHandler):
             if body is None:
                 return self.send_error(404)
             return self.answer(json.dumps(body, ensure_ascii=False).encode(), 'application/json', "default-src 'none'")
+        if url.path == '/search':
+            body = find_text(parse_qs(url.query))
+            if body is None:
+                return self.send_error(400)
+            return self.answer(json.dumps(body, ensure_ascii=False).encode(), 'application/json', "default-src 'none'")
+        if url.path == '/projects':
+            return self.answer(json.dumps(buscar.projects(TRANSCRIPTS), ensure_ascii=False).encode(), 'application/json', "default-src 'none'")
         if url.path == '/folders':
             return self.answer(json.dumps(folders(), ensure_ascii=False).encode(), 'application/json', "default-src 'none'")
         if url.path == '/chat':
@@ -1051,7 +1095,7 @@ class Page(BaseHTTPRequestHandler):
         # The header cannot be set by another site's page without a preflight, which is not answered.
         if self.headers.get('Host') != f'localhost:{PORT}' or self.headers.get('X-Agentes') != '1':
             return self.send_error(403)
-        done = {'/close': dismiss, '/reopen': reopen, '/stop': stop, '/unsay': unsay, '/move': move}.get(url.path)
+        done = {'/close': dismiss, '/reopen': reopen, '/stop': stop, '/unsay': unsay, '/move': move, '/resume': resume}.get(url.path)
         if done:
             return self.answer(b'{}' if done(sid) else b'', 'application/json', "default-src 'none'")
         if url.path == '/choose':

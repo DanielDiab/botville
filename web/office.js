@@ -307,7 +307,7 @@ function drawMe(g,me){const x=Math.round(me.x)-4,y=Math.round(me.y)-13,k=MINE.pi
 function placeMe(me=office.me,f=office.floor){const n=$('me'),to=me?.near;n.hidden=!to;if(!to)return;if(n.dataset.t!==to.text){n.dataset.t=to.text;n.replaceChildren(el('kbd','','E'),to.text)}
  const k=office.k,x=Math.min(f.W*k-n.offsetWidth,Math.max(0,me.x*k-n.offsetWidth/2));n.style.transform=`translate(${Math.round(x)}px,${Math.round((me.y+4+f.T)*k)}px)`}
 const typing=e=>e.metaKey||e.ctrlKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)
-addEventListener('keydown',e=>{if(!office.on||office.pick||arcade.on||mail.on||notes.on||tree.on||easel.on||review.on||$('dialog').open||typing(e))return;const k=e.key.length===1?e.key.toLowerCase():e.key
+addEventListener('keydown',e=>{if(!office.on||office.pick||arcade.on||mail.on||notes.on||tree.on||easel.on||review.on||hunt.on||$('dialog').open||typing(e))return;const k=e.key.length===1?e.key.toLowerCase():e.key
  if(k==='Escape'&&panel.on)return closePanel();if(WAYS[k]){e.preventDefault();held.add(k);return}if(e.repeat)return
  if(k==='e'){e.preventDefault();act()}else if(k==='m'){e.preventDefault();openPanel('misiones')}else if(k==='r')openPanel('radar');else if(k==='b')openPanel('bitacora');else if(k==='n'&&data.apps?.length){e.preventDefault();aim('+')}else if(k==='Enter'&&(e.target===document.body||e.target===$('office'))){e.preventDefault();field.focus()}
  else if(/^[1-9]$/.test(k)&&!garden.on&&data.agents[k-1]){e.preventDefault();aim(data.agents[k-1].id)}})
