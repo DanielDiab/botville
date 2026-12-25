@@ -9,7 +9,7 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlsplit
 
-import avisos, chat, pide
+import avisos, chat, pide, revisar
 
 HOME = os.path.expanduser(os.environ.get('CLAUDE_CONFIG_DIR') or '~/.claude')
 SELF = sys.argv[1] if len(sys.argv) > 1 else ''
@@ -752,6 +752,25 @@ def say(ask):
     return None
 
 
+def changes(sid):
+    """The work of a live session to review, by its id alone: the folder is never taken from the request."""
+    info = next((i for i in alive() if i['sessionId'] == sid), None)
+    return revisar.review(git, info['cwd']) if info and os.path.isdir(info.get('cwd', '')) else None
+
+
+def comment(ask):
+    """The comments made on a review, sent to its agent as one message. Its text comes back too: when it cannot be
+    sent, the page copies it for the person."""
+    notes = [c for c in ask.get('comments') or [] if isinstance(c, dict) and str(c.get('text') or '').strip() and c.get('path')]
+    if not notes or len(notes) > 100:
+        return None
+    text = revisar.message(notes, ENGLISH if ask.get('en') is None else bool(ask.get('en')))
+    if len(text) > 4000:
+        return {'how': 'long', 'text': text}
+    done = say({'id': ask.get('id'), 'text': text})
+    return {'how': done['how'] if done else None, 'text': text}
+
+
 def unsay(sid):
     with sending:
         return outbox.pop(sid, None) is not None
@@ -891,6 +910,11 @@ class Page(BaseHTTPRequestHandler):
             return self.answer(json.dumps(body, ensure_ascii=False).encode(), 'application/json', "default-src 'none'")
         if url.path == '/stats':
             return self.answer(json.dumps(stats()).encode(), 'application/json', "default-src 'none'")
+        if url.path == '/diff':
+            body = changes((parse_qs(url.query).get('id') or [''])[0])
+            if body is None:
+                return self.send_error(404)
+            return self.answer(json.dumps(body, ensure_ascii=False).encode(), 'application/json', "default-src 'none'")
         if url.path == '/folders':
             return self.answer(json.dumps(folders(), ensure_ascii=False).encode(), 'application/json', "default-src 'none'")
         if url.path == '/chat':
@@ -935,13 +959,13 @@ class Page(BaseHTTPRequestHandler):
             return self.answer(b'{}' if done(sid) else b'', 'application/json', "default-src 'none'")
         if url.path == '/choose':
             return self.answer(json.dumps(choose_folder(url.query == 'en'), ensure_ascii=False).encode(), 'application/json', "default-src 'none'")
-        if url.path in ('/new', '/say'):
+        if url.path in ('/new', '/say', '/review'):
             try:
                 size = int(self.headers.get('Content-Length') or 0)
-                ask = json.loads(self.rfile.read(size)) if 0 < size < 40_000 else None
+                ask = json.loads(self.rfile.read(size)) if 0 < size < 200_000 else None
             except ValueError:
                 ask = None
-            done = isinstance(ask, dict) and (hire if url.path == '/new' else say)(ask)
+            done = isinstance(ask, dict) and {'/new': hire, '/say': say, '/review': comment}[url.path](ask)
             return self.answer(json.dumps(done).encode() if done else b'', 'application/json', "default-src 'none'")
         if url.path == '/focus':
             return self.answer(b'{}' if bring(sid) else b'', 'application/json', "default-src 'none'")
