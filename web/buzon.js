@@ -1,6 +1,10 @@
 // The mailbox on the office's table: what is new in the page, and a guide to all of it. Each entry can be tried
 // from here. What was last read is kept in this browser; until then the table shows a «!».
 const NEWS=[
+ {id:'ci',at:'2026-12-24',icon:'bicho',title:L('El error del CI, para su agente','The CI error, for its agent'),
+  items:[L('Si fallan las pruebas del PR de un agente, la pestaña Repo te deja ver el error: el final del log de cada job que falló en GitHub Actions.','If the tests of an agent\'s PR fail, the Repo tab lets you see the error: the end of the log of each job that failed in GitHub Actions.'),
+   L('«Mandárselo» le envía el error al agente que trabaja en esa rama, como un mensaje tuyo. El Radar también avisa del CI en rojo.','«Send it» sends the error to the agent working on that branch, as a message from you. The Radar also tells you about a red CI.')],
+  act:[L('Abrir Repo','Open Repo'),()=>openPanel('repo')]},
  {id:'choques',at:'2026-12-24',icon:'choque',title:L('Choques entre ramas','Clashes between branches'),
   items:[L('Si dos agentes del mismo repositorio tocan los mismos archivos en ramas distintas, el Radar te avisa antes de que llegues al merge.','If two agents of one repository touch the same files on different branches, the Radar warns you before you reach the merge.'),
    L('Cuando ambas ramas ya tienen commits, git prueba la unión en memoria y te dice en qué archivos chocarían.','When both branches already hold commits, git tries the merge in memory and tells you which files would conflict.'),

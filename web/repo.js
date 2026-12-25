@@ -23,7 +23,24 @@ function checkoutOf(c,r){const changes=c.staged+c.unstaged+c.untracked
   el('div','facts',el('span','',changes?L(`${plural(changes,'cambio','cambios')}`,`${plural(changes,'change','changes')}`):L('Sin cambios','No changes')),changes?el('span','plus','+'+c.added):null,changes?el('span','minus','−'+c.removed):null,
    c.upstream?el('span','mut',c.ahead||c.behind?`↑${c.ahead} ↓${c.behind} · ${c.upstream}`:L(`al día con ${c.upstream}`,`up to date with ${c.upstream}`)):el('span','mut',L('sin subir','not pushed'))),
   changes?el('div','mut small',[c.staged&&L(plural(c.staged,'preparado','preparados'),`${c.staged} staged`),c.unstaged&&L(plural(c.unstaged,'modificado','modificados'),`${c.unstaged} modified`),c.untracked&&L(plural(c.untracked,'nuevo','nuevos'),`${c.untracked} new`)].filter(Boolean).join(' · ')):null,
-  c.last?el('div','mut small',L('Último commit: ','Last commit: ')+c.last):null,prOf(c.pr),el('div','mut small who',c.agents.join(', ')))}
+  c.last?el('div','mut small',L('Último commit: ','Last commit: ')+c.last):null,prOf(c.pr),c.pr?.checks?.fail&&c.pr.state==='OPEN'?ciBox(c,r):null,el('div','mut small who',c.agents.join(', ')))}
+// Why its CI fails, asked when the person wants to see it: the end of each failed job's log, and who to send it to.
+const ciSeen=new Map()
+function ciBox(c,r){const key=r+'\n'+c.branch,box=el('div','ci-fail'),seen=ciSeen.get(key)
+ if(!seen){box.append(button(L('Ver el error del CI','See the CI error'),'',async()=>{ciSeen.set(key,'…');panel.sig='';drawPanel();let d=null;try{const a=await fetch('/ci?'+new URLSearchParams({repo:r,branch:c.branch}));d=a.ok?await a.json():null}catch{}ciSeen.set(key,d??{failed:[],bad:true});drawPanel2()}));return box}
+ if(seen==='…')return box.append(el('p','mut small',L('Leyendo el log en GitHub…','Reading the log on GitHub…'))),box
+ if(seen.bad||!seen.failed.length)box.append(el('p','mut small',L('No se pudo leer el error: ábrelo en GitHub.','The error could not be read: open it on GitHub.')))
+ const who=data.agents.filter(a=>c.agents.includes(a.real??a.name)&&!a.isSelf)
+ for(const f of seen.failed){const link=el('a','',f.workflow?`${f.workflow} · ${f.name}`:f.name);link.href=f.url;link.target='_blank';link.rel='noopener'
+  box.append(el('div','job',el('div','line',el('span','dot'),link),
+   f.log?.errors?.length?el('div','errs',...f.log.errors.map(e=>el('div','bad small',e))):null,
+   f.log?el('pre','',f.log.lines.slice(-30).join('\n')):el('p','mut small',L('No es de GitHub Actions o su log no se pudo leer: míralo en su enlace.','It is not from GitHub Actions or its log could not be read: see it at its link.')),
+   f.log&&who.length?el('div','acts',...who.map(a=>button(L(`Mandárselo a ${a.name}`,`Send it to ${a.name}`),'warm',()=>sendCi(a,r,c.branch,f)))):null))}
+ return box}
+const drawPanel2=()=>{panel.sig='';if(panel.on&&panel.tab==='repo')drawPanel()}
+async function sendCi(a,r,branch,f){let res=null;try{res=await post('/ci',{id:a.id,repo:r,branch,job:f.job,en:EN})}catch{}
+ if(!res?.how){if(res?.text)try{await navigator.clipboard.writeText(res.text)}catch{}return toast(res?.text?L(`No puedo escribir en la sesión de ${a.name}: copié el error`,`I can't write in ${a.name}'s session: the error was copied`):L('No se pudo enviar el error','The error could not be sent'),button(L('Abrir su sesión','Open its session'),'',()=>leap(a)))}
+ toast(res.how==='sent'?L(`✉️ Error del CI enviado a ${a.name}`,`✉️ CI error sent to ${a.name}`):res.how==='queued'?L(`⏳ ${a.name} recibirá el error en cuanto esté libre`,`⏳ ${a.name} will get the error as soon as it is free`):L('Escrito en VS Code: pulsa Enter allí para enviarlo','Written in VS Code: press Enter there to send it'));note('mensaje',a,L(`Error del CI: ${f.name}`,`CI error: ${f.name}`))}
 function repoPage(page){const rs=shownRepos();if(!rs.length)return page.append(nothing('rama',L('Ningún agente trabaja hoy en un repositorio.','No agent is working in a repository right now.')))
  if(!rs.every(r=>r in gitInfo.of))askGit()
  for(const r of rs){const info=gitInfo.of[r],b=button(L('Ver árbol de ramas','See the branch tree'),'',()=>openTree(r))
