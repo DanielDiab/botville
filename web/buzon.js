@@ -1,6 +1,10 @@
 // The mailbox on the office's table: what is new in the page, and a guide to all of it. Each entry can be tried
 // from here. What was last read is kept in this browser; until then the table shows a «!».
 const NEWS=[
+ {id:'consumo',at:'2026-12-24',icon:'stats',title:L('Consumo por agente, proyecto y día','Spending by agent, project and day'),
+  items:[L('En Stats, «Consumo» muestra los tokens que gastó cada agente, cada proyecto y cada día: hoy, los últimos 7 días y en total, subagentes incluidos.','In Stats, «Spending» shows the tokens each agent, each project and each day spent: today, the last 7 days and in total, subagents included.'),
+   L('Pon un límite diario por agente y por proyecto: si alguno lo pasa, el Radar y la bitácora te avisan.','Set a daily limit per agent and per project: if one goes past it, the Radar and the log warn you.')],
+  act:[L('Ver Stats','See Stats'),()=>openPanel('stats')]},
  {id:'buscar',at:'2026-12-24',icon:'lupa',title:L('Buscar en todas las conversaciones','Search every conversation'),
   items:[L('La lupa busca un texto en todas tus conversaciones de Claude Code, también las cerradas, y puedes filtrar por proyecto y por fechas.','The magnifier searches a text in all your Claude Code conversations, closed ones too, and you can filter by project and dates.'),
    L('Lee las transcripciones por partes, así que una de 2 GB no se carga entera. Una conversación cerrada se puede reabrir desde el resultado.','It reads the transcripts in parts, so a 2 GB one is never loaded whole. A closed conversation can be reopened from its result.')],

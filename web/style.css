@@ -337,3 +337,8 @@ dialog.wide{width:min(720px,calc(100vw - 24px))}
 #buscar .hit{display:grid;gap:2px;font-size:13px;padding-left:8px;box-shadow:inset 2px 0 0 #5a4c3c;overflow-wrap:anywhere}#buscar mark{background:var(--gold);color:#1b1410;padding:0 2px}
 @media (max-width:760px){#buscar{padding:8px}#buscar .form{grid-template-columns:1fr 1fr}#buscar .form>:first-child{grid-column:1/-1}}
 #quick #find{grid-column:1/-1}
+#panel .spending{display:grid;gap:8px;margin:14px 0}#panel .spending h3{margin:0}
+#panel .limits{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#panel .limit{display:flex;align-items:center;gap:5px;font-size:12.5px}
+#panel .limit input{width:4.5em;font:inherit;color:var(--fg);background:var(--track);border:2px solid #5a4c3c;padding:3px 5px}
+#panel .spending .rows{display:grid;gap:6px}#panel .spend{display:grid;gap:3px;padding:6px 8px;background:#26201a}#panel .spend .row{display:flex;justify-content:space-between;gap:8px}
+#panel .spend .bar i{background:#e2926a}#panel .spend.hot{box-shadow:inset 3px 0 0 var(--bad)}#panel .spend.hot .bar i{background:var(--bad)}
