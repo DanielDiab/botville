@@ -47,7 +47,7 @@ Then delete the folder `~/Library/Application Support/Botville`, which holds the
 - **See everyone at a glance.** Agents that work sit at a desk, free ones wander around, and the ones that need you raise a `!`.
 - **Message without switching windows.** Pick an agent, write, press Enter. If it is busy, the message waits in its queue. `＋` creates an agent with the task you write; the two-robot icon writes to everyone who is free.
 - **Stop, compact, close or reopen** an agent. Closing keeps its conversation.
-- **Missions:** a board of tasks to hand out, from pending to reviewed.
+- **Missions:** a board of tasks to hand out, from pending to reviewed. With «After», a mission waits for another: once you mark the one before as done, it is handed over by itself to the same agent or to any free one in Ghostty. «Agents at a time» limits how many hold a mission at once, and «Pause all» stops the handing over without touching those in progress. All this happens while the page is open.
 - **Radar:** who is waiting for you, who is running out of context, who seems stuck, and which agents share a folder.
 - **Make it yours:** seven maps (office, café, library, greenhouse, spaceship, night pizzeria, and an arcade hall you win by playing), weather, time of day, parties, pets, and a wardrobe for every robot.
 - **English and Spanish:** the switch is at the top right.
