@@ -9,7 +9,7 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlsplit
 
-import avisos, chat, pide, revisar
+import avisos, chat, copias, pide, revisar
 
 HOME = os.path.expanduser(os.environ.get('CLAUDE_CONFIG_DIR') or '~/.claude')
 SELF = sys.argv[1] if len(sys.argv) > 1 else ''
@@ -251,7 +251,7 @@ class Session:
         return {
             'id': sid, 'name': info.get('name') or os.path.basename(info.get('cwd', '')) or sid[:8],
             'isSelf': sid == SELF, 'status': info.get('status') or 'busy',
-            'since': (info.get('statusUpdatedAt') or 0) / 1000, 'cwd': info.get('cwd', ''), 'repo': repo_of(info.get('cwd', '')),
+            'since': (info.get('statusUpdatedAt') or 0) / 1000, 'cwd': info.get('cwd', ''), 'repo': repo_of(info.get('cwd', '')), 'copy': copy_of(info.get('cwd', '')),
             'task': self.task and {k: self.task[k] for k in ('title', 'at', 'by')},
             'ask': pide.asking(info, list(self.pending.values()), repo_of(info.get('cwd', '')), pide.noted(HOME, info)), 'mark': self.mark, 'act': self.act, 'said': self.said, 'ctx': self.ctx, 'model': self.model,
             'tokens': sum(self.tokens.values()), 'files': [os.path.basename(f) for f in self.files][-6:],
@@ -505,7 +505,8 @@ def repo_view(repo):
     tops = agents_in(repo)
     if tops is None:
         return None
-    return {'repo': repo, 'checkouts': [worktree(top, names) for top, names in sorted(tops.items())]}
+    live = [(i.get('name') or '', i.get('cwd', '')) for i in alive()]
+    return {'repo': repo, 'checkouts': [worktree(top, names) for top, names in sorted(tops.items())], 'copies': copias.copies(repo, live)}
 
 
 def graph(repo):
@@ -529,6 +530,25 @@ def repo_of(cwd):
         except (OSError, subprocess.SubprocessError):
             roots[cwd] = cwd
     return roots.get(cwd, '')
+
+
+tops = {}
+
+
+def copy_of(cwd):
+    """The worktree a folder is in, when it is not the repository's main checkout: one of the agents' own copies."""
+    if cwd and cwd not in tops:
+        top = git(cwd, 'rev-parse', '--show-toplevel').strip()
+        tops[cwd] = top if top and repo_of(cwd) and os.path.realpath(top) != os.path.realpath(repo_of(cwd)) else ''
+    return tops.get(cwd, '')
+
+
+def uncopy(ask):
+    """Removes an agent's copy once its work is committed: only of a repository an agent of this page was in."""
+    repo, path = str(ask.get('repo') or ''), str(ask.get('path') or '')
+    if not repo or repo not in set(roots.values()) or not os.path.isdir(repo):
+        return {'error': 'notfound'}
+    return copias.remove(repo, path, [(i.get('name') or '', i.get('cwd', '')) for i in alive()], ask.get('really') is True)
 
 
 def locate(info):
@@ -655,9 +675,14 @@ def hire(ask):
     if app not in apps() or folder not in folders():
         return False
     name, task = clean(ask.get('name'), 60), clean(ask.get('task'), 4000)
+    if ask.get('worktree'):
+        # Its own copy of the repository, with its own branch: it opens there.
+        folder, why = copias.create(folder, clean(ask.get('branch'), 120))
+        if why:
+            return {'error': why}
     command = 'claude' + (' --name=' + shlex.quote(name) if name else '')
     command += (' -- ' + shlex.quote(task) if task else '') + '\n'
-    return launch(app, folder, command, '?prompt=' + quote(task) if task else '')
+    return {'folder': folder} if launch(app, folder, command, '?prompt=' + quote(task) if task else '') else False
 
 
 KEYS = '''on run argv
@@ -959,13 +984,13 @@ class Page(BaseHTTPRequestHandler):
             return self.answer(b'{}' if done(sid) else b'', 'application/json', "default-src 'none'")
         if url.path == '/choose':
             return self.answer(json.dumps(choose_folder(url.query == 'en'), ensure_ascii=False).encode(), 'application/json', "default-src 'none'")
-        if url.path in ('/new', '/say', '/review'):
+        if url.path in ('/new', '/say', '/review', '/uncopy'):
             try:
                 size = int(self.headers.get('Content-Length') or 0)
                 ask = json.loads(self.rfile.read(size)) if 0 < size < 200_000 else None
             except ValueError:
                 ask = None
-            done = isinstance(ask, dict) and {'/new': hire, '/say': say, '/review': comment}[url.path](ask)
+            done = isinstance(ask, dict) and {'/new': hire, '/say': say, '/review': comment, '/uncopy': uncopy}[url.path](ask)
             return self.answer(json.dumps(done).encode() if done else b'', 'application/json', "default-src 'none'")
         if url.path == '/focus':
             return self.answer(b'{}' if bring(sid) else b'', 'application/json', "default-src 'none'")

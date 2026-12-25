@@ -309,3 +309,6 @@ dialog{overflow:visible;padding:0}.hero{margin:0}.hero,#card .tabs,#panel .tabs{
 #revision .where{all:unset;cursor:pointer;color:var(--gold);font:12px ui-monospace,Menlo,monospace}
 #revision .x{padding:2px 9px}
 @media (max-width:760px){#revision{padding:8px}#revision .split{grid-template-columns:1fr;grid-template-rows:minmax(0,30%) minmax(0,1fr)}#revision .said,#revision .open{margin-left:10px}#revision .foot{flex-direction:column;align-items:stretch}}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer}.check input{width:16px;height:16px;accent-color:var(--gold)}
+#panel .copies{margin-top:10px;display:grid;gap:6px}#panel .copies h4{margin:4px 0;font-size:12.5px;color:var(--mut)}
+#panel .copy{padding:8px 10px;background:#26201a}#panel .copy .line{display:flex;align-items:center;gap:8px}#panel .copy .line b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
