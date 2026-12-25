@@ -105,6 +105,7 @@ class Session:
         self.did, self.turns, self.compacts, self.touched = dict.fromkeys(SKILLS, 0), 0, 0, set()
         self.pending = {}  # tool call id -> its name, its input and when: those without a result yet
         self.fails = []  # the last tools that ended in an error: when, which and the first line of what it said
+        self.spent = {}  # message id -> its day and the tokens it spent: written once per block, counted once
 
     def start(self, title, at, by):
         self.task, self.mark, self.tokens, self.files = {'title': title, 'at': at, 'by': by}, None, {}, []
@@ -230,6 +231,11 @@ class Session:
         self.ctx = fresh + (u.get('cache_read_input_tokens') or 0) or self.ctx
         # One message is written once per block with the same usage: its id counts it once.
         self.tokens[message.get('id')] = fresh + (u.get('output_tokens') or 0)
+        if u:
+            self.spent[message.get('id')] = (datetime.fromtimestamp(at).date().isoformat(), fresh + (u.get('output_tokens') or 0))
+            if len(self.spent) > 40_000:
+                today = datetime.now().date().isoformat()
+                self.spent = {k: v for k, v in self.spent.items() if v[0] == today}
         for block in message.get('content') or []:
             if block.get('type') == 'text' and block.get('text', '').strip():
                 self.said = line(block['text'], 300)
@@ -266,6 +272,7 @@ class Session:
             'role': 'lead' if LEAD and info.get('name') == LEAD else next((role for word, role in ROLES if word in str(info.get('name', '')).lower()), 'none'),
             'place': locate(info)['kind'], 'queue': list(outbox.get(sid, [])),
             'stats': {'did': self.did, 'turns': self.turns, 'compacts': self.compacts, 'files': len(self.touched)}, 'fails': self.fails[-5:],
+            'today': sum(v for d, v in self.spent.values() if d == datetime.now().date().isoformat()),
             'canOpen': bool(BRIDGE.fullmatch(str(info.get('bridgeSessionId')))), 'fileCount': len(self.files), 'size': self.offset, 'subagents': subagents(self.path),
         }
 
@@ -304,7 +311,8 @@ def status(cwd):
 
 
 TRANSCRIPTS = os.path.join(HOME, 'projects')
-tally = {'read': {}, 'seen': set(), 'asked': set(), 'models': {}, 'days': {}, 'hours': [0] * 24, 'sessions': {}, 'tools': 0, 'messages': 0, 'ready': False}
+tally = {'read': {}, 'seen': set(), 'asked': set(), 'models': {}, 'days': {}, 'hours': [0] * 24, 'sessions': {}, 'tools': 0, 'messages': 0, 'ready': False,
+         'spend': {}, 'projects': {}}
 counting = threading.Lock()
 
 
@@ -345,6 +353,18 @@ def count_line(line):
             row['cacheRead'] += use.get('cache_read_input_tokens') or 0
             row['cacheWrite'] += use.get('cache_creation_input_tokens') or 0
             day['tokens'] += (use.get('input_tokens') or 0) + (use.get('output_tokens') or 0)
+            # What it spent: what it read fresh, what it wrote to the cache and what it wrote back. Its subagents count for it.
+            spent = (use.get('input_tokens') or 0) + (use.get('cache_creation_input_tokens') or 0) + (use.get('output_tokens') or 0)
+            key, cwd = when.date().isoformat(), d.get('cwd') or ''
+            one = tally['spend'].setdefault(sid or '?', {'tokens': 0, 'cwd': cwd, 'last': 0, 'days': {}})
+            one['tokens'] += spent
+            one['cwd'] = one['cwd'] or cwd
+            one['last'] = max(one['last'], when.timestamp())
+            one['days'][key] = one['days'].get(key, 0) + spent
+            place = tally['projects'].setdefault(repo_of(cwd) if cwd and os.path.isdir(cwd) else cwd or '?', {'tokens': 0, 'days': {}})
+            place['tokens'] += spent
+            place['days'][key] = place['days'].get(key, 0) + spent
+            day['spent'] = day.get('spent', 0) + spent
 
 
 def count():
@@ -417,8 +437,18 @@ def stats():
     today = datetime.now().date().toordinal()
     if prev is not None and today - prev <= 1:
         streak = run
+    today = datetime.now().date()
+    last = [(today.fromordinal(today.toordinal() - i)).isoformat() for i in range(30)]
+    week = set(last[:7])
+    spend = {
+        'agents': sorted(({'sid': sid, 'cwd': v['cwd'], 'tokens': v['tokens'], 'today': v['days'].get(last[0], 0), 'week': sum(t for d, t in v['days'].items() if d in week), 'last': v['last']}
+                          for sid, v in tally['spend'].items()), key=lambda r: -r['tokens'])[:40],
+        'projects': sorted(({'cwd': cwd, 'tokens': v['tokens'], 'today': v['days'].get(last[0], 0), 'week': sum(t for d, t in v['days'].items() if d in week)}
+                            for cwd, v in tally['projects'].items()), key=lambda r: -r['tokens'])[:20],
+        'days': {d: tally['days'].get(d, {}).get('spent', 0) for d in last},
+    }
     return {
-        'ready': True, 'models': models, 'messages': messages, 'tools': tools, 'sessions': sessions, 'first': first, 'activeDays': len(days),
+        'ready': True, 'models': models, 'messages': messages, 'tools': tools, 'sessions': sessions, 'first': first, 'activeDays': len(days), 'spend': spend,
         'streak': streak, 'bestStreak': best, 'longest': longest and {'seconds': longest[0], 'messages': longest[1], 'at': longest[2]},
         'hours': tally['hours'], 'days': days,
     }

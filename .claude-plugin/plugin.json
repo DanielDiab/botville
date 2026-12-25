@@ -1,6 +1,6 @@
 {
   "name": "agentes",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "Your local Claude Code sessions in a cozy pixel-art office: watch, message and manage your agents. En español e inglés.",
   "types": "./types/index.d.ts",
   "userConfig": {
