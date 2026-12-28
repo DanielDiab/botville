@@ -307,7 +307,7 @@ def status(cwd):
     if out.returncode:
         return None
     head, *changes = out.stdout.splitlines()
-    return {'name': os.path.basename(cwd), 'branch': head[3:].split('...')[0], 'changes': len(changes)}
+    return {'name': os.path.basename(cwd), 'branch': head[3:].removeprefix('No commits yet on ').split('...')[0], 'changes': len(changes)}
 
 
 TRANSCRIPTS = os.path.join(HOME, 'projects')

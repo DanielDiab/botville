@@ -89,7 +89,7 @@ function place(box,nodes){const keep=new Set(nodes);for(const n of[...box.childr
  nodes.forEach((n,i)=>{if(box.children[i]!==n)box.insertBefore(n,box.children[i]??null)})}
 function drawList(){const focus=document.activeElement?.dataset?.id
  if(lines.size>200)lines.clear()
- const out=data.repos.map(r=>line(JSON.stringify(r),()=>el('div','repo',el('span','',el('span','mut',r.name+' '),el('b','',r.branch)),el('span',r.changes?'warn':'ok',r.changes?r.changes+L(' sin commit',' uncommitted'):'limpio'))))
+ const out=data.repos.map(r=>line(JSON.stringify(r),()=>el('div','repo',el('span','',el('span','mut',r.name+' '),el('b','',r.branch)),el('span',r.changes?'warn':'ok',r.changes?r.changes+L(' sin commit',' uncommitted'):L('limpio','clean')))))
  for(const[g,title]of[['needs',L('Te necesitan','Need you')],['running',L('En marcha','Working')],['idle',L('Libres','Free')]]){const of=data.agents.filter(a=>group(a)===g).sort((a,b)=>b.since-a.since);if(of.length)out.push(line(title+of.length,()=>el('h2','',`${title} · ${of.length}`)),...of.map(kept))}
  place($('list'),out);if(focus&&document.activeElement?.dataset?.id!==focus)document.querySelector(`[data-id="${CSS.escape(focus)}"]`)?.focus()
  const n=(data.all??data.agents).filter(a=>group(a)==='needs').length;document.title=(n?`(${n}) `:'')+L('Agentes','Agents')}
@@ -102,7 +102,7 @@ function drawHead(){const a=data?.agents.find(a=>a.id===sel),h=$('head');if(!a){
  const key=a.id+hue(a)+a.role+worn(a);if(head?.key!==key){head={key,...heading(a)};h.style.setProperty('--c',hue(a));h.replaceChildren(...head.nodes)}
  head.update(a)}
 function heading(first){const u=[],back=el('button','btn','←');back.id='back';back.type='button';back.setAttribute('aria-label',L('Volver a la lista','Back to the list'));back.onclick=()=>$('shell').classList.remove('chatting')
- const mid=el('div','mid',el('div','top',el('span','name',say(u,a=>a.name))),el('span','task cut',say(u,a=>a.task?.title??L('Sin encargo reciente','No recent task'))),showIf(u,el('span','mut small',say(u,a=>a.task?L(`Encargo de ${a.task.by}, hace `,`Task from ${a.task.by} · `):''),clock(u,a=>a.task?.at??0)),a=>a.task))
+ const mid=el('div','mid',el('div','top',el('span','name',say(u,a=>a.name))),el('span','task cut',say(u,a=>a.task?.title??L('Sin encargo reciente','No recent task'))),showIf(u,el('span','mut small',say(u,a=>a.task?L(`Encargo de ${a.task.by}, hace `,`Task from ${a.task.by==='Tú'?'you':a.task.by} · `):''),clock(u,a=>a.task?.at??0)),a=>a.task))
  const files=showIf(u,el('div','mut',say(u,a=>L(a.fileCount===1?'1 archivo editado':`${a.fileCount} archivos editados`,a.fileCount===1?'1 file edited':`${a.fileCount} files edited`))),a=>a.fileCount);u.push(a=>{files.title=a.files.join('\n')})
  const side=look(u,el('div','',state(u),el('div','',context(u)),el('div','mut',say(u,a=>L(`tarea ${short(a.tokens)} tokens · ${a.model}`,`task ${short(a.tokens)} tokens · ${a.model}`))),files),a=>'side '+group(a))
  const go=showIf(u,el('button','btn go',L('Escribirle en Claude','Write to it in Claude')),a=>a.canOpen&&!a.isSelf);go.type='button';go.title=L('Abre la conversación real en la app de Claude: ahí escribes tú','Opens the real conversation in the Claude app, where you write')
