@@ -49,10 +49,10 @@ def parse(text):
             one['binary'] = True
         elif hunk is None and raw.startswith('--- '):
             if raw != '--- /dev/null':
-                one['old'] = raw[len('--- a/'):]
+                one['old'] = raw[len('--- a/'):].removesuffix('\t')  # git ends a name with spaces with a tab
         elif hunk is None and raw.startswith('+++ '):
             if raw != '+++ /dev/null':
-                one['path'] = raw[len('+++ b/'):]
+                one['path'] = raw[len('+++ b/'):].removesuffix('\t')
         elif raw.startswith('@@'):
             m = HUNK.match(raw)
             if m:
@@ -121,7 +121,8 @@ def review(git, cwd):
     against, start = base(git, top)
     quiet = ('-c', 'diff.autoRefreshIndex=false', '-c', 'core.quotePath=false')
     # Against the working tree: the commits of the branch and what is not committed, in one diff.
-    text = git(top, *quiet, 'diff', '--no-color', '--no-ext-diff', '-M', '-U3', start, '--')
+    # The prefixes are said here: the person's diff.noprefix would cut the start off every path.
+    text = git(top, *quiet, 'diff', '--no-color', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', '-M', '-U3', start, '--')
     files = parse(text)
     known = {f['path'] for f in files}
     news = [p for p in git(top, *quiet, 'ls-files', '--others', '--exclude-standard', '-z').split('\0') if p and p not in known]

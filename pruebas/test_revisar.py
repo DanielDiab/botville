@@ -87,6 +87,25 @@ class Review(unittest.TestCase):
         one = next(f for f in revisar.review(git, self.root)['files'] if f['path'] == 'largo.txt')
         self.assertEqual((sum(len(h['lines']) for h in one['hunks']), one['cut']), (revisar.LINES, 10))
 
+    def test_a_name_with_spaces_comes_whole(self):
+        write(self.root, 'mis notas.txt', 'uno\n')
+        run(self.root, 'add', '.')
+        run(self.root, 'commit', '-qm', 'notas')
+        write(self.root, 'mis notas.txt', 'dos\n', 'a')
+        one = revisar.review(git, self.root)['files'][0]
+        self.assertEqual((one['path'], one['old']), ('mis notas.txt', 'mis notas.txt'))
+
+    def test_paths_do_not_depend_on_how_git_is_configured(self):
+        write(self.root, 'src/app.py', 'uno\n')
+        run(self.root, 'add', '.')
+        run(self.root, 'commit', '-qm', 'app')
+        write(self.root, 'src/app.py', 'dos\n', 'a')
+        for option in ('diff.noprefix', 'diff.mnemonicPrefix'):
+            run(self.root, 'config', option, 'true')
+            found = revisar.review(git, self.root)['files']
+            self.assertEqual([f['path'] for f in found], ['src/app.py'], option)
+            run(self.root, 'config', '--unset', option)
+
     def test_outside_git_there_is_nothing(self):
         with tempfile.TemporaryDirectory() as plain:
             self.assertIsNone(revisar.review(git, plain))
